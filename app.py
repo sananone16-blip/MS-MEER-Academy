@@ -3,7 +3,7 @@ from pathlib import Path
 from PIL import Image
 import auth
 
-LOGO_PATH = Path(__file__).parent / "assets" / "ms_meer_ai_academy_logo.png"
+LOGO_PATH = Path(__file__).parent / "ms_meer_ai_academy_logo.png"
 st.set_page_config(page_title="MS Meer AI Academy", page_icon=Image.open(LOGO_PATH), layout="wide")
 uid, student = auth.require_login()
 

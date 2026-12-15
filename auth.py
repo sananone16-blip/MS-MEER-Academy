@@ -7,7 +7,7 @@ import firebase_admin
 from firebase_admin import credentials, firestore
 from PIL import Image, ImageColor, ImageDraw, ImageFont, ImageOps
 
-LOGO = Path(__file__).parent / "assets" / "ms_meer_ai_academy_logo.png"
+LOGO = Path(__file__).parent / "ms_meer_ai_academy_logo.png"
 
 
 def today():
@@ -217,7 +217,7 @@ def save_progress(uid, completed):
 
 def certificate_png(cert, admission_no, admission_date):
     W, H = 2000, 1414
-    fonts = LOGO.parent / "fonts"
+    fonts = LOGO.parent
     regular, bold = "CrimsonText-Regular.ttf", "CrimsonText-SemiBold.ttf"
     script = "texgyrechorus-mediumitalic.otf"
 
