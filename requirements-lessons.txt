@@ -1,0 +1,9 @@
+streamlit>=1.35.0
+numpy
+pandas
+matplotlib
+scikit-learn
+opencv-python
+textblob
+tensorflow
+Pillow
