@@ -2,14 +2,55 @@ import csv, io, random
 import streamlit as st
 import auth
 from i18n import t, COUNTRIES, PROVINCES
+from quiz_data import QUIZ, EXTRA_TASKS
 
 
+def exercise_tasks(title, module_index):
+    first = f"Run the example for '{title}' and write what every line does in your notes."
+    return [first] + [x.format(t=title) for x in EXTRA_TASKS[module_index]]
 
 
+def quiz_page(uid, student, module_names):
+    st.header(":material/edit_note: " + t("quiz_title"))
+    scores = student.get("quiz") or {}
+    quiz_total = len(module_names)
+    passed = sum(1 for k, v in scores.items() if int(k) <= quiz_total and v >= auth.PASS_MARK)
+    st.progress(passed / quiz_total)
+    st.caption(t("quizzes_passed", a=passed, b=quiz_total) + "  •  " + t("quiz_pass_mark", p=auth.PASS_MARK, n=5))
+    idx = st.selectbox(t("quiz_pick"), range(quiz_total), format_func=lambda i: module_names[i] + (
+        f"   ✅ {scores[str(i + 1)]}/5" if scores.get(str(i + 1), 0) >= auth.PASS_MARK else ""))
+    seed_key = f"quiz_seed_{idx}"
+    seed = st.session_state.setdefault(seed_key, random.randrange(10**6))
+    rng = random.Random(seed)
+    questions = QUIZ[idx][:]
+    rng.shuffle(questions)
+    shuffled = []
+    for q, *opts in questions:
+        options = opts[:]
+        rng.shuffle(options)
+        shuffled.append((q, opts[0], options))
+    with st.form(f"quiz_{idx}_{seed}"):
+        answers = [st.radio(f"{i}. {q}", options, index=None, key=f"a_{idx}_{seed}_{i}")
+                   for i, (q, _, options) in enumerate(shuffled, 1)]
+        submit = st.form_submit_button(t("quiz_submit"), type="primary")
+    if not submit:
+        return
+    if None in answers:
+        return st.warning(t("quiz_all"))
+    score = sum(a == right for a, (_, right, _) in zip(answers, shuffled))
+    for i, (a, (q, right, _)) in enumerate(zip(answers, shuffled), 1):
+        st.write(("✅ " if a == right else "❌ ") + f"{i}. {q}")
+    best = max(score, int(scores.get(str(idx + 1), 0)))
+    auth.save_quiz(uid, idx + 1, best)
+    if score >= auth.PASS_MARK:
+        st.success(t("quiz_pass", s=score, n=5))
+    else:
+        st.error(t("quiz_fail", s=score, n=5))
+    st.button(t("quiz_new"), on_click=st.session_state.pop, args=(seed_key, None))
 
 
 def profile_page(uid, student):
-    st.header("👤 " + t("profile_title"))
+    st.header(":material/person: " + t("profile_title"))
     st.caption(t("locked_fields"))
     c1, c2 = st.columns(2)
     c1.text_input(t("full_name"), student["full_name"], disabled=True)
@@ -32,7 +73,7 @@ def profile_page(uid, student):
             auth.db().collection("students").document(uid).update(update)
             st.success(t("saved"))
             st.rerun()
-    st.subheader("🔑 " + t("change_pw"))
+    st.subheader(":material/key: " + t("change_pw"))
     with st.form("change_pw"):
         current = st.text_input(t("current_pw"), type="password")
         new = st.text_input(t("new_pw"), type="password", help=t("password_help"))
@@ -48,43 +89,30 @@ def profile_page(uid, student):
 
 
 def admin_page():
-    st.header("🛡️ " + t("admin_title"))
-    rows, projects = [], {}
+    st.header(":material/admin_panel_settings: " + t("admin_title"))
+    rows = []
     for doc in auth.db().collection("students").limit(5000).stream():
         s = doc.to_dict()
-        if s.get("projects35"):
-            projects[f"{s.get('admission_no')} - {s.get('full_name')}"] = s["projects35"]
-        done = len(set(s.get("days35", [])))
+        done = len(set(s.get("completed13", [])))
         rows.append({"Admission No": s.get("admission_no"), "Name": s.get("full_name"),
                      "Father": s.get("father_name"), "Admission Date": s.get("admission_date"),
                      "Country": s.get("country"), "Province": s.get("province"), "City": s.get("city"),
                      "Phone": s.get("phone"), "Email": s.get("email"), "Lessons": done,
-                     "Videos watched": ", ".join(str(n) for n in sorted(set(s.get("days35", [])))),
-                     "Final exam": s.get("final", ""),
-                     "Quizzes passed": sum(v >= 7 for v in (s.get("quiz35") or {}).values()),
-                     "Projects": len(s.get("projects35") or {}),
-                     "Certificate": (s.get("certificate35") or {}).get("number", "")})
+                     "Videos watched": ", ".join(str(n) for n in sorted(set(s.get("completed13", [])))),
+                     "Quizzes passed": sum(1 for v in (s.get("quiz") or {}).values() if v >= auth.PASS_MARK),
+                     "Certificate": (s.get("certificate") or {}).get("number", "")})
     c1, c2 = st.columns(2)
     c1.metric(t("admin_total"), len(rows))
     c2.metric(t("cert"), sum(1 for r in rows if r["Certificate"]))
-    word = st.text_input("🔎 " + t("admin_search")).strip().lower()
+    word = st.text_input(":material/search: " + t("admin_search")).strip().lower()
     shown = [r for r in rows if not word or word in " ".join(str(v) for v in r.values()).lower()]
-    st.dataframe(shown, hide_index=True)
+    st.dataframe(shown, use_container_width=True, hide_index=True)
     if shown:
         out = io.StringIO()
         writer = csv.DictWriter(out, fieldnames=list(shown[0]))
         writer.writeheader()
-        writer.writerows({k: csv_safe(v) for k, v in r.items()} for r in shown)
+        writer.writerows(shown)
         st.download_button(t("admin_csv"), out.getvalue().encode("utf-8-sig"), "students.csv", "text/csv")
-
-    st.subheader("🛠️ Student projects")
-    if not projects:
-        st.info("No projects submitted yet.")
-        return
-    who = st.selectbox("Student", list(projects))
-    for number, code in sorted(projects[who].items(), key=lambda item: int(item[0])):
-        with st.expander(f"Project {int(number) + 1}"):
-            st.code(code, language="python")
 
 
 def csv_safe(value):
@@ -93,25 +121,37 @@ def csv_safe(value):
     return "'" + text if text.startswith(("=", "+", "-", "@")) else text
 
 
+def review_form(uid, student):
+    """Rating and written review are both required. Returns True once saved."""
+    ref = auth.db().collection("reviews").document(uid)
+    old = ref.get().to_dict() or {}
+    with st.form("review"):
+        rating = st.radio(t("rating"), [1, 2, 3, 4, 5], index=old["rating"] - 1 if old.get("rating") else None,
+                          format_func=lambda n: "⭐" * n, horizontal=True)
+        comment = st.text_area(t("comment"), old.get("comment", ""), max_chars=1000)
+        if not st.form_submit_button(t("save"), type="primary"):
+            return False
+    if not rating or not comment.strip():
+        st.error(t("err_review_need"))
+        return False
+    ref.set({"name": student.get("full_name", ""), "email": student.get("email", ""),
+             "admission_no": student.get("admission_no", ""), "rating": rating,
+             "comment": comment.strip(), "date": auth.today().strftime("%d-%m-%Y")})
+    return True
+
+
 def review_page(uid, student):
     """One review per student. Name, rating and comment are shown to all students."""
-    st.header("⭐ " + t("nav_review"))
+    st.header(t("nav_review"))
     ref = auth.db().collection("reviews").document(uid)
     old = ref.get().to_dict() or {}
     st.caption(t("review_private"))
-    with st.form("review"):
-        rating = st.radio(t("rating"), [1, 2, 3, 4, 5], index=old.get("rating", 5) - 1,
-                          format_func=lambda n: "⭐" * n, horizontal=True)
-        comment = st.text_area(t("comment"), old.get("comment", ""), max_chars=1000)
-        if st.form_submit_button(t("save"), type="primary"):
-            ref.set({"name": student.get("full_name", ""), "email": student.get("email", ""),
-                     "admission_no": student.get("admission_no", ""), "rating": rating,
-                     "comment": comment.strip(), "date": auth.today().strftime("%d-%m-%Y")})
-            st.success(t("saved"))
+    if review_form(uid, student):
+        st.success(t("saved"))
     rows = [d.to_dict() for d in auth.db().collection("reviews").stream()]
     if not rows:
         return
-    st.metric("Average rating", f"{sum(r['rating'] for r in rows) / len(rows):.1f} / 5 ({len(rows)})")
+    st.metric(t("err_avg"), f"{sum(r['rating'] for r in rows) / len(rows):.1f} / 5 ({len(rows)})")
     # everyone sees name, stars and comment only; email and ID stay with the admin
     for r in rows:
         with st.container(border=True):
