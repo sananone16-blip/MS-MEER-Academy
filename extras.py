@@ -2,6 +2,7 @@ import csv, io, random
 import streamlit as st
 from icons import ic
 import auth
+import review_ui
 from cities import location_fields
 from i18n import t, tr, COUNTRIES, PROVINCES
 
@@ -122,38 +123,34 @@ def has_review(uid):
 def review_form(uid, student):
     ref = auth.db().collection("reviews").document(uid)
     old = ref.get().to_dict() or {}
-    st.caption(t("review_private"))
-    with st.form("review"):
-        rating = st.radio(t("rating"), [1, 2, 3, 4, 5], index=old["rating"] - 1 if old.get("rating") else None,
-                          format_func=lambda n: f"{n} " + ic("star"), horizontal=True)
-        comment = st.text_area(t("comment"), old.get("comment", ""), max_chars=1000)
-        if st.form_submit_button(t("save"), type="primary"):
-            if not rating or not comment.strip():
-                return st.error(tr("Choose a star rating and write your review.", "ستاروں کی ریٹنگ چنیں اور اپنی رائے لکھیں۔"))
-            ref.set({"name": student.get("full_name", ""), "email": student.get("email", ""),
-                     "admission_no": student.get("admission_no", ""), "rating": rating,
-                     "comment": comment.strip(), "date": auth.today().strftime("%d-%m-%Y")})
-            st.rerun()
+    st.markdown(review_ui.CSS, unsafe_allow_html=True)
+    with st.container(key="review_card"):
+        st.subheader(tr("Your feedback helps other students", "آپ کی رائے دوسرے طلبہ کی مدد کرتی ہے"))
+        rating = review_ui.star_picker([tr("Poor", "کمزور"), tr("Fair", "مناسب"), tr("Good", "اچھا"),
+                                        tr("Very Good", "بہت اچھا"), tr("Excellent", "بہترین")], old.get("rating", 0))
+        comment = st.text_area(tr("Your review", "آپ کی رائے"), old.get("comment", ""), max_chars=1000, height=170,
+                               placeholder="Apna experience likhein... Kya aapko Python seekhne me maza aaya?")
+        st.caption(t("review_private"))
+        with st.container(key="submit_review"):
+            if st.button(tr("Submit Review ⭐", "رائے جمع کریں ⭐"), type="primary"):
+                if not rating or not comment.strip():
+                    st.error(tr("Choose a star rating and write your review.", "ستاروں کی ریٹنگ چنیں اور اپنی رائے لکھیں۔"))
+                else:
+                    ref.set({"name": student.get("full_name", ""), "email": student.get("email", ""),
+                             "admission_no": student.get("admission_no", ""), "rating": int(rating),
+                             "comment": comment.strip(), "date": auth.today().strftime("%d-%m-%Y")})
+                    st.rerun()
 
 
 def review_page(uid, student):
     """One review per student. Name, rating and comment are shown to all students."""
-    st.header(ic("star") + " " + "" + t("nav_review"))
+    st.header(ic("star") + " " + t("nav_review"))
     review_form(uid, student)
     rows = [d.to_dict() for d in auth.db().collection("reviews").stream()]
     if not rows:
         return
-    st.metric(tr("Average rating", "اوسط ریٹنگ"), f"{sum(r['rating'] for r in rows) / len(rows):.1f} / 5 ({len(rows)})")
-    # everyone sees name, stars and comment only; email and ID stay with the admin
-    for r in rows:
-        with st.container(border=True):
-            st.text(f"{r.get('name', '')}  {r['rating']}/5")
-            if r.get("comment"):
-                st.text(r["comment"])
-    if auth.is_admin(student):
-        st.dataframe(rows, hide_index=True)
-        out = io.StringIO()
-        writer = csv.DictWriter(out, fieldnames=["admission_no", "name", "email", "rating", "comment", "date"])
-        writer.writeheader()
-        writer.writerows({k: csv_safe(v) for k, v in r.items()} for r in rows)
-        st.download_button(tr("Reviews CSV", "آراء CSV"), out.getvalue().encode("utf-8-sig"), "reviews.csv", "text/csv")
+    rows.sort(key=lambda r: str(r.get("date", "")).split("-")[::-1], reverse=True)
+    average = sum(r.get("rating", 0) for r in rows) / len(rows)
+    with st.container(key="review_card_all"):
+        st.markdown(f"### {average:.1f} / 5 ({len(rows)})")
+        st.markdown("".join(review_ui.card(r) for r in rows), unsafe_allow_html=True)

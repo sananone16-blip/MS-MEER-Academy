@@ -298,6 +298,7 @@ elif page == "About":
     st.header(tr("About", "تعارف"))
     st.write(f"**{ACADEMY}**")
     st.write(tr(f"Lecturer: {LECTURER}", f"لیکچرر: {LECTURER}"))
+    st.write(tr("Email", "ای میل") + ": [msmeeraiacademy@gmail.com](mailto:msmeeraiacademy@gmail.com)")
     social_buttons("about")
 elif page == "Rate & Review":
     extras.review_page(uid, student)
