@@ -122,9 +122,9 @@ def photo_data(file):
     if not file:
         return ""
     img = ImageOps.exif_transpose(Image.open(file)).convert("RGB")
-    img.thumbnail((200, 200))
+    img.thumbnail((700, 700), Image.LANCZOS)
     out = io.BytesIO()
-    img.save(out, "JPEG", quality=80)
+    img.save(out, "JPEG", quality=90)
     return base64.b64encode(out.getvalue()).decode()
 
 
@@ -298,11 +298,18 @@ def card_png(student, completed=0, certified=False):
     return out.getvalue()
 
 
+def card_pdf(png):
+    out = io.BytesIO()
+    Image.open(io.BytesIO(png)).convert("RGB").save(out, "PDF", resolution=300, quality=95, subsampling=0)
+    return out.getvalue()
+
+
 def show_card(student, key):
     png = card_png(student, len(set(student.get("days35", []))), bool(student.get("certificate35")))
-    st.image(png, width=760)
-    st.download_button(t("card_dl"), png, file_name=f"{student['admission_no']}-card.png",
-                       mime="image/png", key=key)
+    st.image(png, width="stretch", output_format="PNG")
+    st.download_button(tr("Download student card (PDF)", "سٹوڈنٹ کارڈ ڈاؤن لوڈ کریں (PDF)"), card_pdf(png),
+                       file_name=f"{student['admission_no']}-card.pdf", mime="application/pdf",
+                       key=key, icon=":material/download:")
 
 
 def signup_form():

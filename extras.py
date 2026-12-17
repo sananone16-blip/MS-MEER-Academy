@@ -1,5 +1,6 @@
 import csv, io, random
 import streamlit as st
+from PIL import Image, ImageDraw, ImageFont
 import auth
 from i18n import t, tr, COUNTRIES, PROVINCES
 
@@ -47,11 +48,12 @@ def profile_page(uid, student):
             st.error(error) if error else st.success(t("pw_changed"))
 
 
-def admin_page():
+def admin_page(certificate_image, certificate_pdf):
     st.header(":material/shield: " + t("admin_title"))
-    rows, projects = [], {}
+    rows, projects, people = [], {}, {}
     for doc in auth.db().collection("students").limit(5000).stream():
         s = doc.to_dict()
+        people[f"{s.get('admission_no')} - {s.get('full_name')}"] = s
         if s.get("projects35"):
             projects[f"{s.get('admission_no')} - {s.get('full_name')}"] = s["projects35"]
         done = len(set(s.get("days35", [])))
@@ -77,6 +79,8 @@ def admin_page():
         writer.writerows({k: csv_safe(v) for k, v in r.items()} for r in shown)
         st.download_button(t("admin_csv"), out.getvalue().encode("utf-8-sig"), "students.csv", "text/csv")
 
+    admin_documents(people, certificate_image, certificate_pdf)
+
     st.subheader(tr("🛠️ Student projects", "طلبہ کے پراجیکٹ"))
     if not projects:
         st.info(tr("No projects submitted yet.", "ابھی کوئی پراجیکٹ جمع نہیں ہوا۔"))
@@ -85,6 +89,29 @@ def admin_page():
     for number, code in sorted(projects[who].items(), key=lambda item: int(item[0])):
         with st.expander(tr("Project", "پراجیکٹ") + f" {int(number) + 1}"):
             st.code(code, language="python")
+
+
+def admin_documents(people, certificate_image, certificate_pdf):
+    st.subheader(tr("Student card and certificate", "طالب علم کا کارڈ اور سرٹیفکیٹ"))
+    if not people:
+        return
+    s = people[st.selectbox(tr("Choose student", "طالب علم چنیں"), list(people), key="doc_student")]
+    auth.show_card(s, "admin_card")
+    cert = s.get("certificate35")
+    if cert:
+        st.image(certificate_image(cert, s), width="stretch", output_format="PNG")
+        st.download_button(tr("Download certificate (PDF)", "سرٹیفکیٹ ڈاؤن لوڈ کریں (PDF)"),
+                           certificate_pdf(cert, s), f"{cert['number']}.pdf", "application/pdf",
+                           key="admin_cert", icon=":material/download:")
+    else:
+        st.info(tr("No certificate issued yet. Below is a preview only.",
+                   "ابھی سرٹیفکیٹ جاری نہیں ہوا۔ نیچے صرف نمونہ ہے۔"))
+        sample = certificate_image({"name": s.get("full_name", ""), "number": "SAMPLE",
+                                    "date": auth.today().strftime("%d-%m-%Y")}, s)
+        stamp = Image.new("RGBA", sample.size)
+        ImageDraw.Draw(stamp).text((1000, 707), "SAMPLE", anchor="mm", fill=(255, 255, 255, 80),
+                                   font=ImageFont.load_default(size=420))
+        st.image(Image.alpha_composite(sample.convert("RGBA"), stamp.rotate(25)), width="stretch")
 
 
 def csv_safe(value):

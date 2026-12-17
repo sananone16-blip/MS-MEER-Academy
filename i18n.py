@@ -132,10 +132,10 @@ WHATSAPP = "https://whatsapp.com/channel/0029VbEPkhwKLaHwvEze5m1r"
 
 def social_buttons(where):
     with st.container(key=f"social_{where}"):
-        st.link_button(tr("YouTube channel", "یوٹیوب چینل"), YOUTUBE,
-                       icon=":material/smart_display:", use_container_width=True)
-        st.link_button(tr("WhatsApp channel", "واٹس ایپ چینل"), WHATSAPP,
-                       icon=":material/forum:", use_container_width=True)
+        st.link_button(tr("YouTube", "یوٹیوب"), YOUTUBE,
+                       icon=":material/smart_display:")
+        st.link_button(tr("WhatsApp", "واٹس ایپ"), WHATSAPP,
+                       icon=":material/forum:")
 
 
 def theme_css():
@@ -181,6 +181,12 @@ def theme_css():
     .stApp [data-testid=stFileUploader] section * {color:#f5f2ea !important;}
     .stApp button[data-testid*=primary] *, .stDownloadButton button * {color:#0b1430 !important; -webkit-text-fill-color:#0b1430; font-weight:700;}
     .stApp [class*=st-key-social] a * {color:#fff !important; font-weight:700;}
+    .stApp [class*=st-key-social] {flex-direction:row !important; justify-content:center; flex-wrap:wrap; gap:1.5rem;}
+    .stApp [class*=st-key-social] > div {width:auto !important; flex:0 0 auto !important;}
+    .stApp [class*=st-key-social] a {width:104px !important; height:104px; border-radius:50% !important; padding:0;
+      display:flex; align-items:center; justify-content:center; box-shadow:0 6px 18px #0007;}
+    .stApp [class*=st-key-social] a div, .stApp [class*=st-key-social] a span {flex-direction:column; margin:0;}
+    .stApp [class*=st-key-social] a p {font-size:.82rem; line-height:1.4;}
     </style>""", unsafe_allow_html=True)
     if lang() == "ur":
         st.markdown("""<style>

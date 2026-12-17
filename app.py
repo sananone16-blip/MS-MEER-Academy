@@ -80,7 +80,7 @@ def font(size, bold=False):
     return ImageFont.truetype(str(ROOT / f"CrimsonText-{'SemiBold' if bold else 'Regular'}.ttf"), size)
 
 
-def certificate_pdf(cert, student=None):
+def certificate_image(cert, student=None):
     """Navy and gold A4 landscape certificate with verify QR, as PDF bytes."""
     student = student or {}
     W, H, white = 2000, 1414, "#e8eefc"
@@ -150,8 +150,12 @@ def certificate_pdf(cert, student=None):
 
     img.paste(auth.qr_image(auth.verify_text(cert["number"], "cert"), 170), (1560, 140))
     d.text((1645, 335), "Scan to verify", font=font(28), fill=white, anchor="mm")
+    return img
+
+
+def certificate_pdf(cert, student=None):
     out = io.BytesIO()
-    img.save(out, "PDF", resolution=171)
+    certificate_image(cert, student).save(out, "PDF", resolution=171, quality=95, subsampling=0)
     return out.getvalue()
 
 
@@ -232,6 +236,7 @@ def certificate_page(uid, student, done):
     if not cert:
         cert = auth.create_certificate(auth.db().transaction(), uid, student["full_name"])
     st.success(tr(f"Congratulations! {cert['number']}", f"مبارک ہو! {cert['number']}"))
+    st.image(certificate_image(cert, student), width="stretch", output_format="PNG")
     st.download_button(tr("Download Certificate (PDF)", "سرٹیفکیٹ ڈاؤن لوڈ کریں (PDF)"), certificate_pdf(cert, student),
                        f"{cert['number']}.pdf", "application/pdf", icon=":material/download:")
 
@@ -288,4 +293,4 @@ elif page == "About":
 elif page == "Rate & Review":
     extras.review_page(uid, student)
 elif auth.is_admin(student):
-    extras.admin_page()
+    extras.admin_page(certificate_image, certificate_pdf)
