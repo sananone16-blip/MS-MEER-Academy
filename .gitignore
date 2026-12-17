@@ -1,1 +1,6 @@
 .streamlit/secrets.toml
+*.pem
+*service-account*.json
+*serviceAccount*.json
+__pycache__/
+.env

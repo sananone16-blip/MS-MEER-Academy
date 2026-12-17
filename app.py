@@ -2,15 +2,19 @@
 import io
 import math
 import random
+import re
 from pathlib import Path
 
 import streamlit as st
 from icons import ic, mask
 from PIL import Image, ImageDraw, ImageFont, ImageOps
 
+import ai_teacher
 import auth
 import course_extra
 import extras
+import security
+import uploads
 import video
 from i18n import language_switch, social_buttons, tr
 
@@ -179,21 +183,36 @@ def lesson_page(uid, student, done):
         st.warning(tr(f"Day {day} is locked. Complete Day {unlocked} first.", f"دن {day} بند ہے۔ پہلے دن {unlocked} مکمل کریں۔"))
         return
     title, task = LESSONS[day - 1]
+    _lesson_content(uid, student, done, day, title, task)
+    ai_teacher.render(day, title, task)  # "Ask AI Teacher" box at the bottom of every open lesson
+
+
+def _lesson_content(uid, student, done, day, title, task):
     st.header(f"{tr('Day', 'دن')} {day}: {title}")
-    result = video.video_player(PLAYLIST, day, key=f"video{day}")
+    saved = (student.get("video35") or {}).get(str(day), {})
+    result = video.video_player(PLAYLIST, day, key=f"video{day}", saved=saved)
+    pct = video.store(uid, day, saved, result)  # saves the percent and the stop position
+    note = video.resume_text(saved)
+    if note:
+        st.caption(note)
     seen = set(student.get("watched35", []))
-    if result.completed == day and day not in seen:
+    if (result.completed == day or pct >= 80) and day not in seen:
         seen.add(day)
         auth.db().collection("students").document(uid).update({"watched35": sorted(seen)})
     st.caption(tr("Video credit", "ویڈیو بشکریہ") + ": CodeWithHarry (Haris Ali Khan)")
     st.info(f"{tr('Handwriting task', 'لکھنے کی مشق')}: {task}")
+    wrote = uploads.picture_box(
+        uid, "handwriting", day,
+        tr("Upload a photo of your handwritten task (JPG or PNG)", "اپنی ہاتھ سے لکھی مشق کی تصویر اپ لوڈ کریں (JPG یا PNG)"),
+        f"hw_file{day}")
     if day in done:
         st.success(tr("Completed", "مکمل"))
         return
     watched = day in seen
     if not watched:
         st.caption(tr("Watch at least 80% of the video to unlock Mark as Complete.", "مکمل کا بٹن کھولنے کے لیے کم از کم 80% ویڈیو دیکھیں۔"))
-    wrote = st.checkbox(tr("I finished the handwriting task", "میں نے لکھنے کی مشق مکمل کر لی"), key=f"h{day}")
+    if not wrote:
+        st.caption(tr("Upload your handwriting photo to unlock Mark as Complete.", "مکمل کا بٹن کھولنے کے لیے لکھائی کی تصویر اپ لوڈ کریں۔"))
     if st.button(tr("Mark as Complete", "مکمل کریں"), type="primary", disabled=not (watched and wrote)):
         auth.save_progress(uid, sorted(done | {day}))
         st.rerun()
@@ -251,12 +270,13 @@ def certificate_page(uid, student, done):
 
 
 st.set_page_config(page_title=f"{COURSE} | {ACADEMY}", page_icon=Image.open(LOGO), layout="wide")
-if st.query_params.get("cert"):
-    auth.verify_certificate(str(st.query_params["cert"]).strip())
-    st.stop()
-if st.query_params.get("verify"):
-    auth.verify_page(str(st.query_params["verify"]).strip())
-    st.stop()
+security.require_secrets(["FIREBASE_WEB_API_KEY", "firebase_service_account"])  # all keys live in Streamlit Secrets
+SAFE_ID = re.compile(r"[A-Za-z0-9\-]{1,40}")  # admission / certificate numbers only
+for param, page_fn in (("cert", auth.verify_certificate), ("verify", auth.verify_page)):
+    if st.query_params.get(param):
+        value = str(st.query_params[param]).strip()
+        page_fn(value) if SAFE_ID.fullmatch(value) else st.error(tr("Invalid link.", "لنک درست نہیں ہے۔"))
+        st.stop()
 uid, student = auth.require_login()
 course_extra.require_terms(uid, student)
 done = set(student.get("days35", []))
@@ -279,6 +299,8 @@ with st.sidebar:
         auth.end_session()
         st.rerun()
 
+if page != "Lessons":
+    video.leave()  # the next lesson opens at the saved position
 st.title(COURSE)
 st.caption(tr(f"By {ACADEMY}. Lecturer: {LECTURER}", f"{ACADEMY}۔ لیکچرر: {LECTURER}"))
 if page == "Lessons":
@@ -302,5 +324,6 @@ elif page == "About":
     social_buttons("about")
 elif page == "Rate & Review":
     extras.review_page(uid, student)
-elif auth.is_admin(student):
-    extras.admin_page(certificate_image, certificate_pdf)
+elif page == "Admin":
+    if auth.require_admin(student):  # everybody else sees "Access Denied"
+        extras.admin_page(student, certificate_image, certificate_pdf, LESSONS)

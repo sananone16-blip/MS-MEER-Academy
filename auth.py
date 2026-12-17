@@ -6,6 +6,7 @@ import streamlit as st
 from icons import mask
 from cities import location_fields
 from i18n import t, tr, social_buttons, COUNTRIES, language_switch, theme_css
+import security
 import firebase_admin
 from firebase_admin import credentials, firestore
 from PIL import Image, ImageColor, ImageDraw, ImageFont, ImageOps
@@ -15,6 +16,7 @@ LOGO = Path(__file__).parent / "ms_meer_ai_academy_logo.png"
 
 TOTAL = 35
 SESSION_DAYS = 30
+WRONG_LOGIN_CODES = {"INVALID_LOGIN_CREDENTIALS", "INVALID_PASSWORD", "EMAIL_NOT_FOUND"}
 
 
 def pretty_date(value, full=True):
@@ -30,8 +32,22 @@ def strong(password):
 
 
 def is_admin(student):
-    admins = [str(e).strip().lower() for e in st.secrets.get("ADMIN_EMAILS", [])]
-    return str(student.get("email", "")).lower() in admins
+    """True only if the student's email is listed in ADMIN_EMAILS (Streamlit Secrets)."""
+    admins = security.secret("ADMIN_EMAILS", [])
+    if isinstance(admins, str):  # a single string must not be read letter by letter
+        admins = [admins]
+    admins = {str(e).strip().lower() for e in admins if str(e).strip()}
+    email = str((student or {}).get("email", "")).strip().lower()
+    return bool(email) and email in admins
+
+
+def require_admin(student):
+    """Shows 'Access Denied' and returns False for everybody who is not an admin."""
+    if is_admin(student):
+        return True
+    st.error("🚫 Access Denied")
+    st.caption(tr("This page is only for academy admins.", "یہ صفحہ صرف اکیڈمی ایڈمن کے لیے ہے۔"))
+    return False
 
 
 def today():
@@ -58,6 +74,7 @@ def api(action, **data):
     if r.ok:
         return r.json(), None
     code = r.json().get("error", {}).get("message", "ERROR").split(" ")[0]
+    st.session_state["api_error_code"] = code  # raw Firebase code (per browser session, not shared)
     messages = {
         "EMAIL_EXISTS": tr("An account with this email already exists. Please log in.", "اس ای میل سے اکاؤنٹ پہلے سے موجود ہے۔ لاگ اِن کریں۔"),
         "INVALID_LOGIN_CREDENTIALS": tr("Wrong email or password.", "ای میل یا پاس ورڈ غلط ہے۔"),
@@ -123,6 +140,14 @@ def photo_data(file):
     """Small thumbnail stored in Firestore (no paid Storage needed)."""
     if not file:
         return ""
+    Image.MAX_IMAGE_PIXELS = 25_000_000  # refuse "decompression bomb" pictures
+    probe = Image.open(file)
+    if probe.format not in ("JPEG", "PNG"):  # the real file content must be a picture, not just the extension
+        raise ValueError("not a JPEG/PNG picture")
+    if probe.width * probe.height > 25_000_000:
+        raise ValueError("picture is too large")
+    probe.verify()
+    file.seek(0)
     img = ImageOps.exif_transpose(Image.open(file)).convert("RGB")
     img.thumbnail((700, 700), Image.LANCZOS)
     out = io.BytesIO()
@@ -279,17 +304,17 @@ def show_card(student, key):
 def signup_form():
     st.subheader(t("create_title"))
     data = {
-        "full_name": st.text_input(t("full_name"), help=t("name_help")).strip(),
-        "father_name": st.text_input(t("father_name")).strip(),
+        "full_name": st.text_input(t("full_name"), help=t("name_help"), max_chars=60).strip(),
+        "father_name": st.text_input(t("father_name"), max_chars=60).strip(),
         "gender": st.selectbox(t("gender"), ["Male", "Female"], format_func=lambda v: t(v.lower())),
-        "education": st.text_input(t("education")).strip(),
-        "phone": st.text_input(t("phone")).strip(),
+        "education": st.text_input(t("education"), max_chars=60).strip(),
+        "phone": st.text_input(t("phone"), max_chars=20).strip(),
     }
     data.update(location_fields(COUNTRIES))
     data["device"] = st.selectbox(t("device"), ["Mobile", "Laptop", "Computer", "Tablet"])
-    data["heard_from"] = st.text_input(t("heard")).strip()
-    data["email"] = st.text_input(t("email"), key="su_email").strip().lower()
-    password = st.text_input(t("password"), type="password", help=t("password_help"), key="su_pw")
+    data["heard_from"] = st.text_input(t("heard"), max_chars=100).strip()
+    data["email"] = st.text_input(t("email"), key="su_email", max_chars=254).strip().lower()
+    password = st.text_input(t("password"), type="password", help=t("password_help"), key="su_pw", max_chars=128)
     photo = st.file_uploader(t("photo"), type=["jpg", "jpeg", "png"])
     submit = st.button(t("create_btn"), type="primary", use_container_width=True)
     st.caption(t("verify_note"))
@@ -297,6 +322,9 @@ def signup_form():
         return
     if not all(str(v).strip() for k, v in data.items() if k != "heard_from"):
         return st.error(t("fill_all"))
+    data, error = security.validate_signup(data, password)
+    if error:
+        return st.error(error)
     if not strong(password):
         return st.error(t("weak_pw"))
     if not photo:
@@ -328,14 +356,25 @@ def signup_form():
 
 def login_form():
     with st.form("login"):
-        email = st.text_input(t("email")).strip().lower()
-        password = st.text_input(t("login_pw"), type="password")
+        email = st.text_input(t("email"), max_chars=254).strip().lower()
+        password = st.text_input(t("login_pw"), type="password", max_chars=128)
         submit = st.form_submit_button(t("login_btn"), type="primary", use_container_width=True)
     if submit:
+        email, error = security.email(email)
+        if error or not password or security.password_ok(password):
+            return st.error(error or tr("Wrong email or password.", "ای میل یا پاس ورڈ غلط ہے۔"))
+        wait = security.blocked_seconds(db(), email)  # 5 wrong passwords -> 10 minutes block
+        if wait:
+            return st.error(security.block_message(wait))
         user, error = api("signInWithPassword", email=email, password=password,
                           returnSecureToken=True)
         if error:
+            if st.session_state.get("api_error_code") in WRONG_LOGIN_CODES:
+                if security.register_failure(db(), email):
+                    return st.error(security.block_message(security.BLOCK_MINUTES * 60))
+                return st.error(tr("Wrong email or password.", "ای میل یا پاس ورڈ غلط ہے۔"))
             return st.error(error)
+        security.register_success(db(), email)
         info, error = api("lookup", idToken=user["idToken"])
         if error:
             return st.error(error)
@@ -359,9 +398,12 @@ def login_form():
 
 def forgot_form():
     with st.form("forgot"):
-        email = st.text_input(t("reg_email")).strip().lower()
+        email = st.text_input(t("reg_email"), max_chars=254).strip().lower()
         submit = st.form_submit_button(t("send_reset"), use_container_width=True)
     if submit:
+        email, error = security.email(email)
+        if error:
+            return st.error(error)
         _, error = api("sendOobCode", requestType="PASSWORD_RESET", email=email)
         if error and error != tr("No account found for this email.", "اس ای میل کا کوئی اکاؤنٹ نہیں ملا۔"):
             st.error(error)
@@ -483,18 +525,27 @@ def restore_session():
     token = st.context.cookies.get("msm_session")
     if not token or st.session_state.get("no_restore"):
         return None
-    snap = db().collection("sessions").document(hashlib.sha256(token.encode()).hexdigest()).get()
+    ref = db().collection("sessions").document(hashlib.sha256(token.encode()).hexdigest())
+    snap = ref.get()
     data = snap.to_dict() if snap.exists else None
     if not data or data["expires"] < datetime.datetime.now(datetime.timezone.utc):
+        if data:
+            ref.delete()  # expired sessions are removed
         return None
     return data["uid"]
 
 
 def end_session():
+    """Logout: delete the server-side session, clear the cookie and wipe everything in this browser session
+    (login, chat history, form values, pending verification)."""
     token = st.context.cookies.get("msm_session")
     if token:
-        db().collection("sessions").document(hashlib.sha256(token.encode()).hexdigest()).delete()
+        try:
+            db().collection("sessions").document(hashlib.sha256(token.encode()).hexdigest()).delete()
+        except Exception:
+            pass  # even if this fails, the cookie below is cleared and the session expires by itself
     st.session_state.clear()
+    st.query_params.clear()
     st.session_state.splash_done = True
     st.session_state.no_restore = True
     st.session_state.cookie_op = ("clear", "")

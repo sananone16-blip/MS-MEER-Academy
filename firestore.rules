@@ -1,0 +1,21 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Your Streamlit app reads and writes Firestore only through the Admin SDK (service account).
+    // The Admin SDK bypasses these rules, so the app keeps working exactly as before,
+    // while every direct access from a browser / mobile client is locked down.
+
+    // A logged-in user may READ ONLY their own student record. Nobody can write from a client:
+    // otherwise a student could change their own exam score, progress or certificate.
+    match /students/{uid} {
+      allow read: if request.auth != null && request.auth.uid == uid;
+      allow write: if false;
+    }
+
+    // Everything else (sessions, login_attempts, counters, certificates, reviews, ...) is server-only.
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}

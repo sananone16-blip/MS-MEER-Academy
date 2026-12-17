@@ -3,6 +3,8 @@ import streamlit as st
 from icons import ic
 
 import auth
+import security
+import uploads
 from i18n import tr, language_switch
 
 UNLOCK = [3, 7, 10, 14, 17, 21, 24, 28, 31, 35]  # days needed for quiz/project 1..10
@@ -229,13 +231,34 @@ def project_page(uid, student, done):
         return
     st.write(PROJECTS[n][1])
     saved = (student.get("projects35") or {}).get(str(n), "")
-    code = st.text_area(tr("Paste your code", "اپنا کوڈ یہاں لکھیں"), saved, height=250, max_chars=5000, key=f"p{n}")
+    file = st.file_uploader(tr("Upload your .py file (optional)", "اپنی .py فائل اپ لوڈ کریں (اختیاری)"),
+                            type=["py", "txt"], key=f"pfile{n}")
+    code_from_file = ""
+    if file is not None:
+        code_from_file, problem = uploads.read_code_file(file)
+        if problem:
+            st.error(problem)
+            file = None
+        else:
+            st.code(code_from_file, language="python")
+    code = st.text_area(tr("Or paste your code", "یا اپنا کوڈ یہاں لکھیں"), saved, height=250, max_chars=5000, key=f"p{n}")
+    st.caption(tr("If a file is uploaded, the file is submitted instead of the text box.",
+                  "اگر فائل اپ لوڈ ہو تو ٹیکسٹ باکس کی بجائے فائل جمع ہوگی۔"))
     if st.button(tr("Submit project", "پراجیکٹ جمع کریں"), type="primary"):
+        code = code_from_file if file is not None else code
         if not code.strip():
             st.error(tr("Write your code first.", "پہلے اپنا کوڈ لکھیں۔"))
             return
+        code, problem = security.clean(code, 5000, multiline=True, code=True, label=tr("Code", "کوڈ"))
+        if problem:
+            st.error(problem)
+            return
         _save(uid, {f"projects35.{n}": code})
         st.success(tr("Project saved", "پراجیکٹ محفوظ ہو گیا"))
+    st.subheader(tr("Output screenshot (optional)", "آؤٹ پٹ کا اسکرین شاٹ (اختیاری)"))
+    uploads.picture_box(uid, "project_shots", n,
+                        tr("Upload a screenshot of your program output (JPG or PNG)",
+                           "اپنے پروگرام کے آؤٹ پٹ کا اسکرین شاٹ اپ لوڈ کریں (JPG یا PNG)"), f"pshot{n}")
 
 
 def pending(student):
