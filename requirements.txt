@@ -1,4 +1,5 @@
-streamlit>=1.39
+streamlit>=1.52
 Pillow>=10.1
 requests
 firebase-admin
+segno
