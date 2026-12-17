@@ -3,7 +3,9 @@ from pathlib import Path
 
 import requests
 import streamlit as st
-from i18n import t, tr, social_buttons, COUNTRIES, PROVINCES, language_switch, theme_css
+from icons import mask
+from cities import location_fields
+from i18n import t, tr, social_buttons, COUNTRIES, language_switch, theme_css
 import firebase_admin
 from firebase_admin import credentials, firestore
 from PIL import Image, ImageColor, ImageDraw, ImageFont, ImageOps
@@ -153,47 +155,9 @@ def verify_text(value, kind="verify"):
 
 
 def draw_icon(d, kind, cx, cy):
-    """Gold rounded badge (44 px) with a simple dark glyph."""
-    gold, ink = "#d9b25a", "#2a1d05"
-    d.rounded_rectangle((cx - 22, cy - 22, cx + 22, cy + 22), 12, fill=gold)
-    if kind == "person":
-        d.ellipse((cx - 6, cy - 14, cx + 6, cy - 2), fill=ink)
-        d.pieslice((cx - 12, cy + 1, cx + 12, cy + 25), 180, 360, fill=ink)
-    elif kind == "idcard":
-        d.rounded_rectangle((cx - 14, cy - 10, cx + 14, cy + 10), 3, outline=ink, width=3)
-        d.ellipse((cx - 9, cy - 5, cx - 3, cy + 1), fill=ink)
-        d.line((cx + 1, cy - 3, cx + 9, cy - 3), fill=ink, width=3)
-        d.line((cx + 1, cy + 3, cx + 9, cy + 3), fill=ink, width=3)
-    elif kind == "pin":
-        d.ellipse((cx - 9, cy - 14, cx + 9, cy + 4), fill=ink)
-        d.polygon([(cx - 8, cy - 1), (cx + 8, cy - 1), (cx, cy + 14)], fill=ink)
-        d.ellipse((cx - 3, cy - 8, cx + 3, cy - 2), fill=gold)
-    elif kind == "globe":
-        d.ellipse((cx - 12, cy - 12, cx + 12, cy + 12), outline=ink, width=3)
-        d.ellipse((cx - 5, cy - 12, cx + 5, cy + 12), outline=ink, width=2)
-        d.line((cx - 12, cy, cx + 12, cy), fill=ink, width=2)
-    elif kind == "book":
-        d.polygon([(cx - 14, cy - 9), (cx, cy - 5), (cx, cy + 11), (cx - 14, cy + 7)], fill=ink)
-        d.polygon([(cx + 14, cy - 9), (cx, cy - 5), (cx, cy + 11), (cx + 14, cy + 7)], fill=ink)
-        d.line((cx, cy - 5, cx, cy + 11), fill=gold, width=2)
-    elif kind == "check":
-        d.ellipse((cx - 13, cy - 13, cx + 13, cy + 13), outline=ink, width=3)
-        d.line((cx - 6, cy, cx - 2, cy + 5, cx + 7, cy - 5), fill=ink, width=3)
-    elif kind == "calendar":
-        d.rounded_rectangle((cx - 13, cy - 10, cx + 13, cy + 13), 3, outline=ink, width=3)
-        d.rectangle((cx - 13, cy - 10, cx + 13, cy - 3), fill=ink)
-        d.line((cx - 6, cy - 14, cx - 6, cy - 8), fill=ink, width=3)
-        d.line((cx + 6, cy - 14, cx + 6, cy - 8), fill=ink, width=3)
-        d.rectangle((cx - 7, cy + 2, cx - 3, cy + 6), fill=ink)
-        d.rectangle((cx + 2, cy + 2, cx + 6, cy + 6), fill=ink)
-    elif kind == "chart":
-        for i, h in enumerate((8, 15, 22)):
-            d.rectangle((cx - 14 + i * 10, cy + 13 - h, cx - 8 + i * 10, cy + 13), fill=ink)
-    elif kind == "award":
-        d.polygon([(cx - 9, cy + 3), (cx - 13, cy + 16), (cx - 6, cy + 12), (cx, cy + 16), (cx + 2, cy + 3)], fill=ink)
-        d.polygon([(cx + 9, cy + 3), (cx + 13, cy + 16), (cx + 6, cy + 12), (cx, cy + 16), (cx - 2, cy + 3)], fill=ink)
-        d.ellipse((cx - 11, cy - 15, cx + 11, cy + 7), fill=ink)
-        d.ellipse((cx - 6, cy - 10, cx + 6, cy + 2), fill=gold)
+    """Gold rounded badge (44 px) with a navy Lucide icon."""
+    d.rounded_rectangle((cx - 22, cy - 22, cx + 22, cy + 22), 12, fill="#d9b25a")
+    d.bitmap((cx - 15, cy - 15), mask(kind), fill="#0b1736")
 
 
 def card_png(student, completed=0, certified=False):
@@ -309,7 +273,7 @@ def show_card(student, key):
     st.image(png, width="stretch", output_format="PNG")
     st.download_button(tr("Download student card (PDF)", "سٹوڈنٹ کارڈ ڈاؤن لوڈ کریں (PDF)"), card_pdf(png),
                        file_name=f"{student['admission_no']}-card.pdf", mime="application/pdf",
-                       key=key, icon=":material/download:")
+                       key=key)
 
 
 def signup_form():
@@ -321,13 +285,7 @@ def signup_form():
         "education": st.text_input(t("education")).strip(),
         "phone": st.text_input(t("phone")).strip(),
     }
-    data["country"] = st.selectbox(t("country"), COUNTRIES)
-    if data["country"] in PROVINCES:
-        data["province"] = st.selectbox(t("province"), PROVINCES[data["country"]],
-                                        key=f"prov_{data['country']}")
-    else:
-        data["province"] = st.text_input(t("province"), key="prov_other").strip()
-    data["city"] = st.text_input(t("city")).strip()
+    data.update(location_fields(COUNTRIES))
     data["device"] = st.selectbox(t("device"), ["Mobile", "Laptop", "Computer", "Tablet"])
     data["heard_from"] = st.text_input(t("heard")).strip()
     data["email"] = st.text_input(t("email"), key="su_email").strip().lower()

@@ -5,6 +5,7 @@ import random
 from pathlib import Path
 
 import streamlit as st
+from icons import ic, mask
 from PIL import Image, ImageDraw, ImageFont, ImageOps
 
 import auth
@@ -104,9 +105,9 @@ def certificate_image(cert, student=None):
             cx, cy = x + sx * 54, y + sy * 54
             g.polygon([(cx, cy - 18), (cx + 18, cy), (cx, cy + 18), (cx - 18, cy)], fill=255)
 
-    mask = Image.new("L", (240, 240), 0)
-    ImageDraw.Draw(mask).ellipse((0, 0, 239, 239), fill=255)
-    img.paste(Image.open(LOGO).convert("RGB").resize((240, 240)), (880, 110), mask)
+    round_mask = Image.new("L", (240, 240), 0)
+    ImageDraw.Draw(round_mask).ellipse((0, 0, 239, 239), fill=255)
+    img.paste(Image.open(LOGO).convert("RGB").resize((240, 240)), (880, 110), round_mask)
     g.ellipse((877, 107, 1123, 353), outline=255, width=6)
 
     text(420, ACADEMY.upper(), font(80, True))
@@ -114,9 +115,10 @@ def certificate_image(cert, student=None):
     text(624, "This certificate is proudly presented to", font(40), d)
     text(752, cert["name"], fancy(140))
     g.line((520, 840, 1480, 840), fill=255, width=3)
-    text(894, f"for successfully completing all {DAYS} days of", font(40), d)
-    text(954, COURSE, font(50), d)
-    text(1010, f"Lecturer: {LECTURER} (CodeWithHarry video lessons)", font(30), d)
+    text(886, f"for successfully completing all {DAYS} days of", font(40), d)
+    text(940, COURSE, font(50), d)
+    text(987, "Director & Instructor: MS MEER", font(32, True), d)
+    text(1020, ACADEMY, font(22), d)
 
     for x, file, title in ((460, "signature_director.png", "Director"),
                            (1540, "signature_instructor.png", "Instructor")):
@@ -129,17 +131,24 @@ def certificate_image(cert, student=None):
 
     for i in range(44):  # seal
         a = math.radians(i * 360 / 44)
-        g.line((1000 + 88 * math.cos(a), 1139 + 88 * math.sin(a),
-                1000 + 112 * math.cos(a), 1139 + 112 * math.sin(a)), fill=255, width=8)
-    g.ellipse((920, 1059, 1080, 1219), outline=255, width=8)
-    text(1124, str(DAYS), font(64, True))
-    text(1175, "DAYS", font(28))
+        g.line((1000 + 88 * math.cos(a), 1150 + 88 * math.sin(a),
+                1000 + 112 * math.cos(a), 1150 + 112 * math.sin(a)), fill=255, width=8)
+    g.ellipse((920, 1070, 1080, 1230), outline=255, width=8)
+    text(1135, str(DAYS), font(64, True))
+    text(1186, "DAYS", font(28))
 
     issued = f"Certificate No: {cert['number']}     Issue Date: {cert['date']}"
     text(1283, issued, font(30), d)
     if student.get("admission_no"):
         text(1321, f"Admission No: {student['admission_no']}     Admission Date: {student.get('admission_date', '')}",
              font(30), d)
+
+    for y, line, name in ((1283, issued, "award"), (1321, "admission", "idcard")):
+        if name == "idcard":
+            if not student.get("admission_no"):
+                continue
+            line = f"Admission No: {student['admission_no']}     Admission Date: {student.get('admission_date', '')}"
+        g.bitmap((int(1000 - d.textlength(line, font=font(30)) / 2) - 44, y - 15), mask(name), fill=255)
 
     shade = Image.linear_gradient("L").rotate(90).resize((250, H))
     band = Image.new("L", (W, H))
@@ -165,9 +174,9 @@ def lesson_page(uid, student, done):
     unlocked = min(finished + 1, DAYS)
     day = st.selectbox(
         tr("Lesson", "سبق"), range(1, DAYS + 1), index=unlocked - 1, key=f"day_{finished}",
-        format_func=lambda n: f"{'✅' if n in done else '▶️' if n == unlocked else '🔒'} {tr('Day', 'دن')} {n}: {LESSONS[n - 1][0]}")
+        format_func=lambda n: f"{tr('Day', 'دن')} {n}: {LESSONS[n - 1][0]}" + (f" ({tr('done', 'مکمل')})" if n in done else "" if n == unlocked else f" ({tr('locked', 'بند')})"))
     if day > unlocked:
-        st.warning(tr(f"Day {day} is locked. Complete Day {unlocked} first.", f"دن {day} بند ہے۔ پہلے دن {unlocked} مکمل کریں۔"), icon=":material/lock:")
+        st.warning(tr(f"Day {day} is locked. Complete Day {unlocked} first.", f"دن {day} بند ہے۔ پہلے دن {unlocked} مکمل کریں۔"))
         return
     title, task = LESSONS[day - 1]
     st.header(f"{tr('Day', 'دن')} {day}: {title}")
@@ -177,7 +186,7 @@ def lesson_page(uid, student, done):
         seen.add(day)
         auth.db().collection("students").document(uid).update({"watched35": sorted(seen)})
     st.caption(tr("Video credit", "ویڈیو بشکریہ") + ": CodeWithHarry (Haris Ali Khan)")
-    st.info(f"{tr('Handwriting task', 'لکھنے کی مشق')}: {task}", icon=":material/edit_note:")
+    st.info(f"{tr('Handwriting task', 'لکھنے کی مشق')}: {task}")
     if day in done:
         st.success(tr("Completed", "مکمل"))
         return
@@ -191,9 +200,9 @@ def lesson_page(uid, student, done):
 
 
 def exam_page(uid, student, done):
-    st.header(tr(":material/assignment: Final Exam", ":material/assignment: فائنل امتحان"))
+    st.header(tr(ic("assignment") + " " + "Final Exam", ic("assignment") + " " + "فائنل امتحان"))
     if len(done) < DAYS:
-        st.warning(tr(f"Locked. {len(done)}/{DAYS} completed.", f"بند ہے۔ {len(done)}/{DAYS} مکمل۔"), icon=":material/lock:")
+        st.warning(tr(f"Locked. {len(done)}/{DAYS} completed.", f"بند ہے۔ {len(done)}/{DAYS} مکمل۔"))
         return
     if student.get("final", 0) >= EXAM_PASS:
         st.success(tr(f"Passed: {student['final']}/{len(EXAM)}. Open the Certificate page.", f"کامیاب: {student['final']}/{len(EXAM)}۔ سرٹیفکیٹ کا صفحہ کھولیں۔"))
@@ -213,7 +222,7 @@ def exam_page(uid, student, done):
 
 
 def certificate_page(uid, student, done):
-    st.header(tr(":material/workspace_premium: Certificate", ":material/workspace_premium: سرٹیفکیٹ"))
+    st.header(tr(ic("workspace_premium") + " " + "Certificate", ic("workspace_premium") + " " + "سرٹیفکیٹ"))
     cert = student.get("certificate35")
     if not cert:
         todo = course_extra.pending(student)
@@ -222,15 +231,15 @@ def certificate_page(uid, student, done):
                   (sum(v >= course_extra.PASS for v in (student.get("quiz35") or {}).values()) >= 10, tr("10 quizzes passed", "10 کوئز کامیاب")),
                   (len(student.get("projects35") or {}) >= 10, tr("10 projects submitted", "10 پراجیکٹ جمع"))]
         for ok, text in checks:
-            st.write(f":material/{'check_circle' if ok else 'radio_button_unchecked'}: {text}")
+            st.write(ic('check' if ok else 'circle') + f" {text}")
         if len(done) < DAYS or student.get("final", 0) < EXAM_PASS:
             st.warning(tr("Complete all 35 days and pass the Final Exam.", "تمام 35 دن مکمل کریں اور فائنل امتحان پاس کریں۔"))
             return
         if todo:
-            st.warning("🔒 " + " • ".join(todo))
+            st.warning("" + " • ".join(todo))
             return
     if not extras.has_review(uid):
-        st.info(tr("Please rate and review the course to get your certificate.", "سرٹیفکیٹ لینے کے لیے پہلے کورس کو ریٹنگ اور رائے دیں۔"), icon=":material/star:")
+        st.info(tr("Please rate and review the course to get your certificate.", "سرٹیفکیٹ لینے کے لیے پہلے کورس کو ریٹنگ اور رائے دیں۔"))
         extras.review_form(uid, student)
         return
     if not cert:
@@ -238,7 +247,7 @@ def certificate_page(uid, student, done):
     st.success(tr(f"Congratulations! {cert['number']}", f"مبارک ہو! {cert['number']}"))
     st.image(certificate_image(cert, student), width="stretch", output_format="PNG")
     st.download_button(tr("Download Certificate (PDF)", "سرٹیفکیٹ ڈاؤن لوڈ کریں (PDF)"), certificate_pdf(cert, student),
-                       f"{cert['number']}.pdf", "application/pdf", icon=":material/download:")
+                       f"{cert['number']}.pdf", "application/pdf")
 
 
 st.set_page_config(page_title=f"{COURSE} | {ACADEMY}", page_icon=Image.open(LOGO), layout="wide")
@@ -263,7 +272,7 @@ with st.sidebar:
               "Profile & ID Card": ("badge", "پروفائل اور کارڈ"), "Rate & Review": ("star", "ریٹنگ اور رائے"),
               "About": ("info", "تعارف"), "Admin": ("shield", "ایڈمن")}
     page = st.radio(tr("Menu", "مینو"), pages,
-                    format_func=lambda p: f":material/{labels[p][0]}: {tr(p, labels[p][1])}")
+                    format_func=lambda p: ic(labels[p][0]) + f" {tr(p, labels[p][1])}")
     language_switch()
     social_buttons("side")
     if st.button(tr("Logout", "لاگ آؤٹ")):

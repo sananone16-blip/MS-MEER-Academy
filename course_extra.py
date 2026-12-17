@@ -1,5 +1,6 @@
 """Terms acceptance, 10 quizzes and 10 projects."""
 import streamlit as st
+from icons import ic
 
 import auth
 from i18n import tr, language_switch
@@ -192,15 +193,15 @@ def require_terms(uid, student):
 
 def _pick(label, names, done_days, key):
     n = st.selectbox(label, range(10), key=key,
-                     format_func=lambda i: f"{'' if done_days >= UNLOCK[i] else '🔒 '}{i + 1}. {names[i]}")
+                     format_func=lambda i: f"{i + 1}. {names[i]}" + ("" if done_days >= UNLOCK[i] else f" ({tr('locked', 'بند')})"))
     if done_days < UNLOCK[n]:
-        st.warning(tr(f"Complete Day {UNLOCK[n]} to unlock.", f"کھولنے کے لیے دن {UNLOCK[n]} مکمل کریں۔"), icon=":material/lock:")
+        st.warning(tr(f"Complete Day {UNLOCK[n]} to unlock.", f"کھولنے کے لیے دن {UNLOCK[n]} مکمل کریں۔"))
         return None
     return n
 
 
 def quiz_page(uid, student, done):
-    st.header(tr(":material/quiz: Quizzes", ":material/quiz: کوئز"))
+    st.header(tr(ic("quiz") + " " + "Quizzes", ic("quiz") + " " + "کوئز"))
     n = _pick(tr("Quiz", "کوئز"), [q[0] for q in QUIZZES], len(done), "quiz_pick")
     if n is None:
         return
@@ -222,7 +223,7 @@ def quiz_page(uid, student, done):
 
 
 def project_page(uid, student, done):
-    st.header(tr(":material/code: Projects", ":material/code: پراجیکٹس"))
+    st.header(tr(ic("code") + " " + "Projects", ic("code") + " " + "پراجیکٹس"))
     n = _pick(tr("Project", "پراجیکٹ"), [p[0] for p in PROJECTS], len(done), "project_pick")
     if n is None:
         return

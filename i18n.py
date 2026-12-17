@@ -1,4 +1,5 @@
 import streamlit as st
+from icons import uri
 
 TEXT = {
     "en": {
@@ -30,9 +31,9 @@ TEXT = {
         "lesson": "Select lesson", "none": "No lessons found.",
         "modules": "Modules", "lessons": "Lessons", "completed": "Completed",
         "lesson_h": "Lesson", "read_run": "Read the example, run it in Python, and change values to practise.",
-        "tab_video": "🎬 Video", "tab_code": "💻 Python Code", "tab_practice": "📝 Practice", "tab_notes": "📌 Notes",
+        "tab_video": "Video", "tab_code": "Python Code", "tab_practice": "Practice", "tab_notes": "Notes",
         "download_code": "Download lesson code", "practice_about": "Create a small practice example about",
-        "practice_notes": "Your practice notes", "mark": "✅ Mark as completed",
+        "practice_notes": "Your practice notes", "mark": "Mark as completed",
         "done": "Lesson completed!", "undo": "Undo completion",
         "watch_rule": "Watch the full video to complete this lesson. Skipping ahead does not count.",
         "watched_ok": "Full video watched. Lesson completed!",
@@ -41,10 +42,10 @@ TEXT = {
         "notes1": "Some advanced examples need extra packages, datasets, or local files.",
         "notes2": "Never publish passwords or private API keys in code.",
         "footer": "© MS Meer AI Academy • Educational learning website.",
-        "cert": "🎓 Certificate", "cert_left": "Complete {n} more lessons to get your certificate.",
+        "cert": "Certificate", "cert_left": "Complete {n} more lessons to get your certificate.",
         "cert_name": "Name on certificate (English)", "cert_reg": "Register certificate",
         "cert_ok": "Certificate registered", "cert_dl": "Download certificate",
-        "card": "🪪 Student Card", "card_dl": "Download student card",
+        "card": "Student Card", "card_dl": "Download student card",
         "language": "Language",
     },
     "ur": {
@@ -76,9 +77,9 @@ TEXT = {
         "lesson": "سبق منتخب کریں", "none": "کوئی سبق نہیں ملا۔",
         "modules": "ماڈیولز", "lessons": "اسباق", "completed": "مکمل",
         "lesson_h": "سبق", "read_run": "مثال پڑھیں، پائتھن میں چلائیں اور مشق کے لیے ویلیوز بدلیں۔",
-        "tab_video": "🎬 ویڈیو", "tab_code": "💻 پائتھن کوڈ", "tab_practice": "📝 مشق", "tab_notes": "📌 نوٹس",
+        "tab_video": "ویڈیو", "tab_code": "پائتھن کوڈ", "tab_practice": "مشق", "tab_notes": "نوٹس",
         "download_code": "سبق کا کوڈ ڈاؤن لوڈ کریں", "practice_about": "اس موضوع پر چھوٹی مشق بنائیں:",
-        "practice_notes": "آپ کے مشق نوٹس", "mark": "✅ مکمل کا نشان لگائیں",
+        "practice_notes": "آپ کے مشق نوٹس", "mark": "مکمل کا نشان لگائیں",
         "done": "سبق مکمل ہو گیا!", "undo": "مکمل کا نشان ہٹائیں",
         "watch_rule": "سبق مکمل کرنے کے لیے پوری ویڈیو دیکھیں۔ آگے سکرول کرنے سے گنتی نہیں ہوگی۔",
         "watched_ok": "پوری ویڈیو دیکھ لی گئی۔ سبق مکمل!",
@@ -87,10 +88,10 @@ TEXT = {
         "notes1": "کچھ ایڈوانس مثالوں کے لیے اضافی پیکجز یا ڈیٹا سیٹ درکار ہوتے ہیں۔",
         "notes2": "پاس ورڈ یا نجی API کیز کبھی کوڈ میں شائع نہ کریں۔",
         "footer": "© ایم ایس میر اے آئی اکیڈمی • تعلیمی ویب سائٹ۔",
-        "cert": "🎓 سرٹیفکیٹ", "cert_left": "سرٹیفکیٹ کے لیے مزید {n} اسباق مکمل کریں۔",
+        "cert": "سرٹیفکیٹ", "cert_left": "سرٹیفکیٹ کے لیے مزید {n} اسباق مکمل کریں۔",
         "cert_name": "سرٹیفکیٹ پر نام (انگلش میں)", "cert_reg": "سرٹیفکیٹ رجسٹر کریں",
         "cert_ok": "سرٹیفکیٹ رجسٹر ہو گیا", "cert_dl": "سرٹیفکیٹ ڈاؤن لوڈ کریں",
-        "card": "🪪 سٹوڈنٹ کارڈ", "card_dl": "سٹوڈنٹ کارڈ ڈاؤن لوڈ کریں",
+        "card": "سٹوڈنٹ کارڈ", "card_dl": "سٹوڈنٹ کارڈ ڈاؤن لوڈ کریں",
         "language": "زبان",
     },
 }
@@ -117,7 +118,7 @@ def _set_lang():
 def language_switch():
     """Language toggle; the choice survives login and logout."""
     st.session_state.setdefault("lang", "en")
-    st.radio("🌐", ["English", "اردو"], horizontal=True, label_visibility="collapsed",
+    st.radio("Language", ["English", "اردو"], horizontal=True, label_visibility="collapsed",
              index=0 if lang() == "en" else 1, key="lang_radio", on_change=_set_lang)
 
 
@@ -132,10 +133,8 @@ WHATSAPP = "https://whatsapp.com/channel/0029VbEPkhwKLaHwvEze5m1r"
 
 def social_buttons(where):
     with st.container(key=f"social_{where}"):
-        st.link_button(tr("YouTube", "یوٹیوب"), YOUTUBE,
-                       icon=":material/smart_display:")
-        st.link_button(tr("WhatsApp", "واٹس ایپ"), WHATSAPP,
-                       icon=":material/forum:")
+        st.link_button(tr("YouTube", "یوٹیوب"), YOUTUBE)
+        st.link_button(tr("WhatsApp", "واٹس ایپ"), WHATSAPP)
 
 
 def theme_css():
@@ -188,6 +187,11 @@ def theme_css():
     .stApp [class*=st-key-social] a div, .stApp [class*=st-key-social] a span {flex-direction:column; margin:0;}
     .stApp [class*=st-key-social] a p {font-size:.82rem; line-height:1.4;}
     </style>""", unsafe_allow_html=True)
+    logos = "".join(f'.stApp [class*=st-key-social] a[href*={n}]::before {{content:"";width:40px;height:40px;'
+                    f'background:url({uri(n)}) center/contain no-repeat;}}' for n in ("youtube", "whatsapp"))
+    st.markdown(f"<style>{logos}.stApp [class*=st-key-social] a {{flex-direction:column;gap:4px}}"
+                f".stDownloadButton button::before {{content:'';width:18px;height:18px;margin-right:8px;"
+                f"background:url({uri('download_dark')}) center/contain no-repeat}}</style>", unsafe_allow_html=True)
     if lang() == "ur":
         st.markdown("""<style>
         .stApp p, .stApp li, .stApp label, .stApp input, .stApp textarea, .stApp button,
@@ -223,9 +227,9 @@ TEXT["ur"].update(photo="پروفائل تصویر (ضروری)", photo_req="ب�
                   completed_on="تکمیل کی تاریخ")
 
 TEXT["en"].update(
-    nav_course="📚 Course", nav_quiz="📝 Quizzes", nav_profile="👤 Profile", nav_admin="🛡️ Admin",
+    nav_course="Course", nav_quiz="Quizzes", nav_profile="Profile", nav_admin="Admin",
     exercise="Exercise", ex_hint="Hint: start from the example in the Code tab and change one thing at a time.",
-    ex_mark="Mark exercise as done", ex_done="Exercise completed ✅", ex_needed="Finish the exercise first, then you can complete this lesson.",
+    ex_mark="Mark exercise as done", ex_done="Exercise completed ", ex_needed="Finish the exercise first, then you can complete this lesson.",
     quiz_title="Module Quizzes", quiz_pick="Choose module quiz", quiz_submit="Submit answers",
     quiz_all="Please answer every question.", quiz_pass="Passed! Score: {s}/{n}", quiz_fail="Not passed yet. Score: {s}/{n}. Study the module and try again.",
     quiz_new="Try again with new order", quiz_pass_mark="Pass mark: {p}/{n}", quizzes_passed="Quizzes passed: {a}/{b}",
@@ -236,9 +240,9 @@ TEXT["en"].update(
     admin_title="Admin panel", admin_total="Total students", admin_search="Search students", admin_csv="Download CSV",
     cert_left="Complete all lessons and quizzes to get your certificate.")
 TEXT["ur"].update(
-    nav_course="📚 کورس", nav_quiz="📝 کوئز", nav_profile="👤 پروفائل", nav_admin="🛡️ ایڈمن",
+    nav_course="کورس", nav_quiz="کوئز", nav_profile="پروفائل", nav_admin="ایڈمن",
     exercise="مشق", ex_hint="اشارہ: Code ٹیب کی مثال سے شروع کریں اور ایک وقت میں ایک چیز بدلیں۔",
-    ex_mark="مشق مکمل کا نشان لگائیں", ex_done="مشق مکمل ✅", ex_needed="پہلے مشق مکمل کریں، پھر سبق مکمل کر سکیں گے۔",
+    ex_mark="مشق مکمل کا نشان لگائیں", ex_done="مشق مکمل ", ex_needed="پہلے مشق مکمل کریں، پھر سبق مکمل کر سکیں گے۔",
     quiz_title="ماڈیول کوئز", quiz_pick="ماڈیول کوئز چنیں", quiz_submit="جوابات جمع کرائیں",
     quiz_all="براہِ کرم ہر سوال کا جواب دیں۔", quiz_pass="کامیاب! سکور: {s}/{n}", quiz_fail="ابھی کامیاب نہیں۔ سکور: {s}/{n}۔ ماڈیول دوبارہ پڑھیں اور کوشش کریں۔",
     quiz_new="نئی ترتیب کے ساتھ دوبارہ کوشش", quiz_pass_mark="پاس مارکس: {p}/{n}", quizzes_passed="کامیاب کوئز: {a}/{b}",
