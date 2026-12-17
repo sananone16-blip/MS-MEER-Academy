@@ -3,7 +3,7 @@ from pathlib import Path
 
 import requests
 import streamlit as st
-from i18n import t, COUNTRIES, PROVINCES, language_switch, theme_css, channel_buttons
+from i18n import t, tr, social_buttons, COUNTRIES, PROVINCES, language_switch, theme_css
 import firebase_admin
 from firebase_admin import credentials, firestore
 from PIL import Image, ImageColor, ImageDraw, ImageFont, ImageOps
@@ -11,9 +11,7 @@ from PIL import Image, ImageColor, ImageDraw, ImageFont, ImageOps
 LOGO = Path(__file__).parent / "ms_meer_ai_academy_logo.png"
 
 
-TOTAL = 13
-QUIZ_COUNT = 12
-PASS_MARK = 3          # out of 5 questions per module quiz
+TOTAL = 35
 SESSION_DAYS = 30
 
 
@@ -54,15 +52,18 @@ def api(action, **data):
         r = requests.post(url, params={"key": st.secrets["FIREBASE_WEB_API_KEY"]},
                           json=data, timeout=20)
     except requests.RequestException:
-        return None, t("err_net")
+        return None, tr("Check your internet connection and try again.", "انٹرنیٹ کنکشن چیک کریں اور دوبارہ کوشش کریں۔")
     if r.ok:
         return r.json(), None
     code = r.json().get("error", {}).get("message", "ERROR").split(" ")[0]
-    if action == "sendOobCode" and data.get("requestType") == "PASSWORD_RESET" and code == "EMAIL_NOT_FOUND":
-        return {}, None  # do not reveal which emails are registered
-    known = ("EMAIL_EXISTS", "INVALID_LOGIN_CREDENTIALS", "EMAIL_NOT_FOUND", "INVALID_EMAIL",
-             "TOO_MANY_ATTEMPTS_TRY_LATER", "USER_DISABLED")
-    return None, t("err_" + code) if code in known else t("err_other", code=code)
+    messages = {
+        "EMAIL_EXISTS": tr("An account with this email already exists. Please log in.", "اس ای میل سے اکاؤنٹ پہلے سے موجود ہے۔ لاگ اِن کریں۔"),
+        "INVALID_LOGIN_CREDENTIALS": tr("Wrong email or password.", "ای میل یا پاس ورڈ غلط ہے۔"),
+        "EMAIL_NOT_FOUND": tr("No account found for this email.", "اس ای میل کا کوئی اکاؤنٹ نہیں ملا۔"),
+        "INVALID_EMAIL": tr("The email address is not valid.", "ای میل ایڈریس درست نہیں ہے۔"),
+        "TOO_MANY_ATTEMPTS_TRY_LATER": tr("Too many attempts. Try again later.", "بہت زیادہ کوششیں ہو گئیں۔ کچھ دیر بعد دوبارہ کوشش کریں۔"),
+    }
+    return None, messages.get(code, f"{tr('Something went wrong', 'کوئی مسئلہ پیش آ گیا')} ({code})")
 
 
 def next_number(transaction, name, prefix):
@@ -84,14 +85,14 @@ def create_profile(transaction, uid, data):
 def create_certificate(transaction, uid, name):
     ref = db().collection("students").document(uid)
     student = ref.get(transaction=transaction).to_dict()
-    if student.get("certificate"):
-        return student["certificate"]
+    if student.get("certificate35"):
+        return student["certificate35"]
     number = next_number(transaction, "certificates", "MSM-CERT")
     cert = {"number": number, "name": name,
             "date": student.get("completed_on") or today().strftime("%d-%m-%Y")}
     transaction.set(db().collection("certificates").document(number),
                     {**cert, "uid": uid, "admission_no": student["admission_no"]})
-    transaction.update(ref, {"certificate": cert})
+    transaction.update(ref, {"certificate35": cert})
     return cert
 
 
@@ -101,7 +102,7 @@ def splash():
     logo = base64.b64encode(LOGO.read_bytes()).decode()
     box = st.empty()
     box.markdown(f"""<style>
-    .splash{{position:fixed;inset:0;z-index:999999;background:#0b1220;display:flex;
+    .splash{{position:fixed;inset:0;z-index:999999;background:#07102a;display:flex;
     flex-direction:column;align-items:center;justify-content:center;gap:24px}}
     .splash img{{width:min(60vw,260px)}}
     .ring{{width:42px;height:42px;border:4px solid #34445d;border-top-color:#f5c96a;
@@ -296,7 +297,7 @@ def card_png(student, completed=0, certified=False):
 
 
 def show_card(student, key):
-    png = card_png(student, len(set(student.get("completed13", []))), bool(student.get("certificate")))
+    png = card_png(student, len(set(student.get("days35", []))), bool(student.get("certificate35")))
     st.image(png, width=760)
     st.download_button(t("card_dl"), png, file_name=f"{student['admission_no']}-card.png",
                        mime="image/png", key=key)
@@ -343,7 +344,7 @@ def signup_form():
     if error:
         return st.error(error)
     try:
-        data.update(completed13=[], admission_date=today().strftime("%d-%m-%Y"),
+        data.update(days35=[], admission_date=today().strftime("%d-%m-%Y"),
                     created_at=firestore.SERVER_TIMESTAMP)
         number = create_profile(db().transaction(), user["localId"], data)
     except Exception:
@@ -395,7 +396,7 @@ def forgot_form():
         submit = st.form_submit_button(t("send_reset"), use_container_width=True)
     if submit:
         _, error = api("sendOobCode", requestType="PASSWORD_RESET", email=email)
-        if error:
+        if error and error != tr("No account found for this email.", "اس ای میل کا کوئی اکاؤنٹ نہیں ملا۔"):
             st.error(error)
         else:
             st.success(t("reset_ok"))
@@ -425,7 +426,7 @@ def require_login():
             signup_form()
         with forgot:
             forgot_form()
-        channel_buttons()
+        social_buttons("login")
     st.stop()
 
 
@@ -461,41 +462,23 @@ def verify_page(admission_no):
     st.write(f"**{t('full_name')}:** {s['full_name']}")
     st.write(f"**{t('adm_no')}:** {s['admission_no']}")
     st.write(f"**{t('adm_date')}:** {pretty_date(s.get('admission_date', ''))}")
-    st.write(f"**{t('cert_status')}:** {(s.get('certificate') or {}).get('number', 'Locked')}")
+    st.write(f"**{t('cert_status')}:** {(s.get('certificate35') or {}).get('number', 'Locked')}")
 
 
-def quizzes_passed(student):
-    return sum(1 for k, v in (student.get("quiz") or {}).items() if int(k) <= QUIZ_COUNT and v >= PASS_MARK)
 
 
-def requirements_met(student):
-    return len(set(student.get("completed13", []))) >= TOTAL and quizzes_passed(student) >= QUIZ_COUNT
 
 
-def check_completion(uid):
-    """The day the last requirement (13 lessons + 12 quizzes) is met becomes the completion date."""
-    ref = db().collection("students").document(uid)
-    s = ref.get().to_dict() or {}
-    if requirements_met(s) and not s.get("completed_on") and not s.get("certificate"):
-        ref.update({"completed_on": today().strftime("%d-%m-%Y")})
 
 
 def save_progress(uid, completed):
-    db().collection("students").document(uid).update({"completed13": completed})
-    check_completion(uid)
+    db().collection("students").document(uid).update({"days35": completed})
 
 
-def save_quiz(uid, module_number, score):
-    db().collection("students").document(uid).update({f"quiz.{module_number}": score})
-    check_completion(uid)
 
 
-def save_note(uid, lesson, text):
-    db().collection("students").document(uid).update({f"notes13.{lesson}": text})
 
 
-def save_exercise(uid, lesson):
-    db().collection("students").document(uid).update({"exercises13": firestore.ArrayUnion([lesson])})
 
 
 # ---- stay logged in after refresh (random token in a cookie; only its hash is stored) ----
@@ -614,126 +597,7 @@ _VIDEO_CSS = """
 _video_component = None
 
 
-def video_player(video_id, key):
-    """YouTube player that reports back only after the full video was watched."""
-    global _video_component
-    if _video_component is None:
-        _video_component = st.components.v2.component(
-            "msm_video", html=_VIDEO_HTML, css=_VIDEO_CSS, js=_VIDEO_JS)
-    return _video_component(data={"id": video_id}, key=key, on_completed_change=lambda: None)
 
 
-def certificate_png(cert, admission_no, admission_date):
-    W, H = 2000, 1414
-    fonts = LOGO.parent
-    regular, bold = "CrimsonText-Regular.ttf", "CrimsonText-SemiBold.ttf"
-    script = "texgyrechorus-mediumitalic.otf"
-
-    def font(name, size):
-        return ImageFont.truetype(str(fonts / name), size)
-
-    # Gold foil gradient and a deep navy background with a soft centre glow
-    stops = ["#8a6420", "#f7e3a1", "#c99a3b", "#fff1bd", "#a87b28"]
-    strip = Image.new("RGB", (len(stops), 1))
-    for i, color in enumerate(stops):
-        strip.putpixel((i, 0), ImageColor.getrgb(color))
-    gold = strip.resize((W, H), Image.BILINEAR)
-    glow = Image.radial_gradient("L").resize((W, H))
-    img = Image.composite(Image.new("RGB", (W, H), "#050b18"),
-                          Image.new("RGB", (W, H), "#142a4d"), glow)
-    mask = Image.new("L", (W, H), 0)   # everything drawn here becomes gold
-    m = ImageDraw.Draw(mask)
-
-    m.rectangle((40, 40, W - 40, H - 40), outline=255, width=12)
-    m.rectangle((68, 68, W - 68, H - 68), outline=255, width=3)
-    for x, sx in ((68, 1), (W - 68, -1)):
-        for y, sy in ((68, 1), (H - 68, -1)):
-            for gap in (26, 44):
-                m.line([(x + sx * gap, y + sy * 190), (x + sx * gap, y + sy * gap),
-                        (x + sx * 190, y + sy * gap)], fill=255, width=4)
-            cx, cy = x + sx * 80, y + sy * 80
-            m.polygon([(cx, cy - 18), (cx + 18, cy), (cx, cy + 18), (cx - 18, cy)], fill=255)
-
-    def text(x, y, value, name, size, limit=1600):
-        while size > 20 and m.textlength(value, font=font(name, size)) > limit:
-            size -= 4
-        m.text((x, y), value, font=font(name, size), fill=255, anchor="mm")
-
-    batch_year = str(admission_date or "")[-4:] or str(today().year)
-    for r in (104, 92):                      # batch seal, top left
-        m.ellipse((470 - r, 230 - r, 470 + r, 230 + r), outline=255, width=4 if r == 104 else 2)
-    text(470, 190, "BATCH", bold, 34)
-    text(470, 250, batch_year, bold, 70)
-    m.rounded_rectangle((1410, 110, 1650, 350), 24, outline=255, width=5)   # QR frame, top right
-    text(1530, 368, "SCAN TO VERIFY", regular, 26)
-    text(1000, 420, "MS MEER AI ACADEMY", bold, 80)
-    text(1000, 520, "Certificate of Completion", script, 92)
-    text(1000, 745, cert["name"], script, 150)
-    m.line((520, 840, 1480, 840), fill=255, width=3)
-
-    # Seal with rays
-    cx, cy = 1000, 1138
-    for i in range(48):
-        a = math.tau * i / 48
-        m.line((cx + 88 * math.cos(a), cy + 88 * math.sin(a),
-                cx + 112 * math.cos(a), cy + 112 * math.sin(a)), fill=255, width=7)
-    m.ellipse((cx - 82, cy - 82, cx + 82, cy + 82), outline=255, width=8)
-    text(cx, cy - 14, str(TOTAL), bold, 66)
-    text(cx, cy + 36, "TOPICS", bold, 28)
-
-    for x, label in ((460, "Director"), (1540, "Instructor")):
-        m.line((x - 210, 1180, x + 210, 1180), fill=255, width=3)
-        text(x, 1215, label, regular, 36)
-        sign = Image.open(LOGO.parent / f"signature_{label.lower()}.png")
-        sign.thumbnail((320, 150), Image.LANCZOS)
-        mask.paste(255, (x - sign.width // 2, 1172 - sign.height), sign)
-    img.paste(gold, (0, 0), mask)
-
-    d = ImageDraw.Draw(img)
-    for value, y, size in (("This certificate is proudly presented to", 625, 40),
-                           (f"for successfully completing all {TOTAL} lessons of", 895, 40),
-                           ("AI Using Python", 955, 52),
-                           (f"Certificate No: {cert['number']}     Completion Date: {pretty_date(cert['date'])}", 1284, 30),
-                           (f"Admission No: {admission_no}     Admission Date: "
-                            f"{pretty_date(admission_date)}     Batch: {str(admission_date)[-4:]}", 1322, 30)):
-        d.text((1000, y), value, font=font(regular, size), fill="#e9edf5", anchor="mm")
-
-    d.rounded_rectangle((1414, 114, 1646, 346), 20, fill="white")
-    img.paste(qr_image(verify_text(cert["number"], "cert"), 200), (1430, 130))
-    logo = Image.open(LOGO).convert("RGB").resize((240, 240))
-    round_mask = Image.new("L", (240, 240), 0)
-    ImageDraw.Draw(round_mask).ellipse((2, 2, 238, 238), fill=255)
-    img.paste(logo, (880, 110), round_mask)
-    d.ellipse((878, 108, 1122, 352), outline="#d9b25a", width=5)
-
-    out = io.BytesIO()
-    img.save(out, "PNG")
-    return out.getvalue()
 
 
-def certificate_section(uid, student, total=TOTAL):
-    st.subheader(t("cert"))
-    cert = student.get("certificate")
-    done = len(set(student.get("completed13", [])))
-    left_quiz = QUIZ_COUNT - quizzes_passed(student)
-    if not cert and (done < total or left_quiz > 0):
-        return st.info(t("cert_left2", lessons=total - done, quizzes=left_quiz))
-    if not cert:  # course finished: issue the certificate automatically
-        cert = create_certificate(db().transaction(), uid, student["full_name"])
-        student["certificate"] = cert
-    # Certificate download sirf rating aur review ke baad
-    review = db().collection("reviews").document(uid).get().to_dict() or {}
-    if not review.get("rating") or not str(review.get("comment", "")).strip():
-        import extras
-        st.warning(t("err_review_first"))
-        if extras.review_form(uid, student):
-            st.rerun()
-        return
-    st.success(f"{t('cert_ok')}: {cert['number']}  •  {t('completion_date')}: {pretty_date(cert['date'])}")
-    png = certificate_png(cert, student["admission_no"], student.get("admission_date", ""))
-    st.image(png, width=760)
-    pdf = io.BytesIO()
-    Image.open(io.BytesIO(png)).convert("RGB").save(pdf, "PDF", resolution=200)
-    c1, c2 = st.columns(2)
-    c1.download_button(t("cert_dl"), png, file_name=f"{cert['number']}.png", mime="image/png")
-    c2.download_button(t("cert_pdf"), pdf.getvalue(), file_name=f"{cert['number']}.pdf", mime="application/pdf")

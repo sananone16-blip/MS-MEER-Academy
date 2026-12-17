@@ -2,6 +2,7 @@
 import streamlit as st
 
 import auth
+from i18n import tr, language_switch
 
 UNLOCK = [3, 7, 10, 14, 17, 21, 24, 28, 31, 35]  # days needed for quiz/project 1..10
 PASS = 7  # out of 10
@@ -154,6 +155,20 @@ TERMS = """**Terms of use**
 - Contact the academy to ask for your data to be corrected or deleted."""
 
 
+TERMS_UR = """**استعمال کی شرائط**
+- اپنا اصل نام استعمال کریں۔ یہی نام آپ کے آئی ڈی کارڈ اور سرٹیفکیٹ پر چھپے گا۔
+- پاس ورڈ خفیہ رکھیں اور امتحان، کوئز اور پراجیکٹ خود کریں۔
+- ویڈیوز یوٹیوب (CodeWithHarry) سے دکھائی جاتی ہیں اور ان کے مالک کی ملکیت ہیں۔
+
+**رازداری**
+- ہم آپ کی رجسٹریشن معلومات (نام، والد کا نام، جنس، تعلیم، فون، مقام، ڈیوائس، ای میل، تصویر)، پیش رفت، سکور، پراجیکٹ اور رائے محفوظ کرتے ہیں۔
+- اکیڈمی کا ایڈمن یہ ریکارڈ دیکھ سکتا ہے۔
+- رائے لکھنے پر دوسرے طلبہ آپ کا نام، ریٹنگ اور تبصرہ دیکھ سکتے ہیں۔
+- آئی ڈی کارڈ یا سرٹیفکیٹ کا QR کوڈ سکین کرنے والا آپ کا نام، ایڈمیشن نمبر، تاریخیں اور سرٹیفکیٹ کی صورتحال دیکھ سکتا ہے۔
+- ویڈیوز پر یوٹیوب کی اپنی پرائیویسی پالیسی لاگو ہوتی ہے۔
+- ڈیٹا درست یا حذف کروانے کے لیے اکیڈمی سے رابطہ کریں۔"""
+
+
 def _save(uid, data):
     auth.db().collection("students").document(uid).update(data)
 
@@ -162,13 +177,14 @@ def require_terms(uid, student):
     """Stop the app until the student accepts the terms (asked once)."""
     if student.get("terms_accepted"):
         return
-    st.title("Terms & Privacy")
-    st.markdown(TERMS)
-    agree = st.checkbox("I have read and I accept the Terms and Privacy Policy")
-    if st.button("Continue", type="primary", disabled=not agree):
+    language_switch()
+    st.title(tr("Terms & Privacy", "شرائط اور رازداری"))
+    st.markdown(tr(TERMS, TERMS_UR))
+    agree = st.checkbox(tr("I have read and I accept the Terms and Privacy Policy", "میں نے شرائط اور پرائیویسی پالیسی پڑھ لی ہیں اور قبول کرتا/کرتی ہوں"))
+    if st.button(tr("Continue", "جاری رکھیں"), type="primary", disabled=not agree):
         _save(uid, {"terms_accepted": auth.today().strftime("%d-%m-%Y")})
         st.rerun()
-    if st.button("Logout"):
+    if st.button(tr("Logout", "لاگ آؤٹ")):
         auth.end_session()
         st.rerun()
     st.stop()
@@ -178,49 +194,52 @@ def _pick(label, names, done_days, key):
     n = st.selectbox(label, range(10), key=key,
                      format_func=lambda i: f"{'' if done_days >= UNLOCK[i] else '🔒 '}{i + 1}. {names[i]}")
     if done_days < UNLOCK[n]:
-        st.warning(f"🔒 Complete Day {UNLOCK[n]} to unlock.")
+        st.warning(tr(f"Complete Day {UNLOCK[n]} to unlock.", f"کھولنے کے لیے دن {UNLOCK[n]} مکمل کریں۔"), icon=":material/lock:")
         return None
     return n
 
 
 def quiz_page(uid, student, done):
-    st.header("🧠 Quizzes")
-    n = _pick("Quiz", [q[0] for q in QUIZZES], len(done), "quiz_pick")
+    st.header(tr(":material/quiz: Quizzes", ":material/quiz: کوئز"))
+    n = _pick(tr("Quiz", "کوئز"), [q[0] for q in QUIZZES], len(done), "quiz_pick")
     if n is None:
         return
     best = (student.get("quiz35") or {}).get(str(n))
     if best is not None:
-        st.info(f"Best score: {best}/10")
+        st.info(tr(f"Best score: {best}/10", f"بہترین سکور: {best}/10"))
     with st.form(f"quiz{n}"):
         answers = []
         for i, (question, *options) in enumerate(QUIZZES[n][1]):
             shift = (n + i) % 3
             answers.append(st.radio(question, options[shift:] + options[:shift], index=None, key=f"z{n}_{i}"))
-        if st.form_submit_button("Submit quiz"):
+        if st.form_submit_button(tr("Submit quiz", "کوئز جمع کریں")):
             score = sum(a == q[1] for a, q in zip(answers, QUIZZES[n][1]))
             _save(uid, {f"quiz35.{n}": max(score, best or 0)})
-            (st.success if score >= PASS else st.error)(f"{score}/10")
+            if score >= PASS:
+                st.success(tr(f"Passed: {score}/10", f"کامیاب: {score}/10"))
+            else:
+                st.error(tr(f"{score}/10. You need {PASS}. Please try again.", f"{score}/10۔ کامیابی کے لیے {PASS} درکار ہیں۔ دوبارہ کوشش کریں۔"))
 
 
 def project_page(uid, student, done):
-    st.header("🛠️ Projects")
-    n = _pick("Project", [p[0] for p in PROJECTS], len(done), "project_pick")
+    st.header(tr(":material/code: Projects", ":material/code: پراجیکٹس"))
+    n = _pick(tr("Project", "پراجیکٹ"), [p[0] for p in PROJECTS], len(done), "project_pick")
     if n is None:
         return
     st.write(PROJECTS[n][1])
     saved = (student.get("projects35") or {}).get(str(n), "")
-    code = st.text_area("Paste your code", saved, height=250, max_chars=5000, key=f"p{n}")
-    if st.button("Submit project", type="primary"):
+    code = st.text_area(tr("Paste your code", "اپنا کوڈ یہاں لکھیں"), saved, height=250, max_chars=5000, key=f"p{n}")
+    if st.button(tr("Submit project", "پراجیکٹ جمع کریں"), type="primary"):
         if not code.strip():
-            st.error("Write your code first.")
+            st.error(tr("Write your code first.", "پہلے اپنا کوڈ لکھیں۔"))
             return
         _save(uid, {f"projects35.{n}": code})
-        st.success("Project saved")
+        st.success(tr("Project saved", "پراجیکٹ محفوظ ہو گیا"))
 
 
 def pending(student):
     """What is still needed (besides days and final exam) for the certificate."""
     passed = sum(score >= PASS for score in (student.get("quiz35") or {}).values())
     projects = len(student.get("projects35") or {})
-    return [text for ok, text in ((passed >= 10, f"Quizzes passed: {passed}/10"),
-                                  (projects >= 10, f"Projects submitted: {projects}/10")) if not ok]
+    return [text for ok, text in ((passed >= 10, tr(f"Quizzes passed: {passed}/10", f"کامیاب کوئز: {passed}/10")),
+                                  (projects >= 10, tr(f"Projects submitted: {projects}/10", f"جمع شدہ پراجیکٹ: {projects}/10"))) if not ok]

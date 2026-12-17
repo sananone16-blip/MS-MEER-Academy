@@ -2,7 +2,7 @@ import streamlit as st
 
 TEXT = {
     "en": {
-        "tagline": "AI Using Python • Complete 13-lesson learning path • Learn, Practice, Grow",
+        "tagline": "AI Using Python • Complete 35-day learning path • Learn, Practice, Grow",
         "login": "Login", "signup": "Sign up", "forgot": "Forgot password",
         "create_title": "Create your account",
         "full_name": "Full name", "father_name": "Father's name", "gender": "Gender",
@@ -30,9 +30,9 @@ TEXT = {
         "lesson": "Select lesson", "none": "No lessons found.",
         "modules": "Modules", "lessons": "Lessons", "completed": "Completed",
         "lesson_h": "Lesson", "read_run": "Read the example, run it in Python, and change values to practise.",
-        "tab_video": ":material/play_circle: Video", "tab_code": ":material/code: Python Code", "tab_practice": ":material/edit_note: Practice", "tab_notes": ":material/push_pin: Notes",
+        "tab_video": "🎬 Video", "tab_code": "💻 Python Code", "tab_practice": "📝 Practice", "tab_notes": "📌 Notes",
         "download_code": "Download lesson code", "practice_about": "Create a small practice example about",
-        "practice_notes": "Your practice notes", "mark": ":material/check_circle: Mark as completed",
+        "practice_notes": "Your practice notes", "mark": "✅ Mark as completed",
         "done": "Lesson completed!", "undo": "Undo completion",
         "watch_rule": "Watch the full video to complete this lesson. Skipping ahead does not count.",
         "watched_ok": "Full video watched. Lesson completed!",
@@ -41,14 +41,14 @@ TEXT = {
         "notes1": "Some advanced examples need extra packages, datasets, or local files.",
         "notes2": "Never publish passwords or private API keys in code.",
         "footer": "© MS Meer AI Academy • Educational learning website.",
-        "cert": ":material/workspace_premium: Certificate", "cert_left": "Complete {n} more lessons to get your certificate.",
+        "cert": "🎓 Certificate", "cert_left": "Complete {n} more lessons to get your certificate.",
         "cert_name": "Name on certificate (English)", "cert_reg": "Register certificate",
         "cert_ok": "Certificate registered", "cert_dl": "Download certificate",
-        "card": ":material/badge: Student Card", "card_dl": "Download student card",
+        "card": "🪪 Student Card", "card_dl": "Download student card",
         "language": "Language",
     },
     "ur": {
-        "tagline": "پائتھن کے ساتھ اے آئی • مکمل 13 اسباق • سیکھیں، مشق کریں، آگے بڑھیں",
+        "tagline": "پائتھن کے ساتھ اے آئی • مکمل 35 دن • سیکھیں، مشق کریں، آگے بڑھیں",
         "login": "لاگ اِن", "signup": "رجسٹر کریں", "forgot": "پاس ورڈ بھول گئے",
         "create_title": "اپنا اکاؤنٹ بنائیں",
         "full_name": "پورا نام", "father_name": "والد کا نام", "gender": "جنس",
@@ -76,9 +76,9 @@ TEXT = {
         "lesson": "سبق منتخب کریں", "none": "کوئی سبق نہیں ملا۔",
         "modules": "ماڈیولز", "lessons": "اسباق", "completed": "مکمل",
         "lesson_h": "سبق", "read_run": "مثال پڑھیں، پائتھن میں چلائیں اور مشق کے لیے ویلیوز بدلیں۔",
-        "tab_video": ":material/play_circle: ویڈیو", "tab_code": ":material/code: پائتھن کوڈ", "tab_practice": ":material/edit_note: مشق", "tab_notes": ":material/push_pin: نوٹس",
+        "tab_video": "🎬 ویڈیو", "tab_code": "💻 پائتھن کوڈ", "tab_practice": "📝 مشق", "tab_notes": "📌 نوٹس",
         "download_code": "سبق کا کوڈ ڈاؤن لوڈ کریں", "practice_about": "اس موضوع پر چھوٹی مشق بنائیں:",
-        "practice_notes": "آپ کے مشق نوٹس", "mark": ":material/check_circle: مکمل کا نشان لگائیں",
+        "practice_notes": "آپ کے مشق نوٹس", "mark": "✅ مکمل کا نشان لگائیں",
         "done": "سبق مکمل ہو گیا!", "undo": "مکمل کا نشان ہٹائیں",
         "watch_rule": "سبق مکمل کرنے کے لیے پوری ویڈیو دیکھیں۔ آگے سکرول کرنے سے گنتی نہیں ہوگی۔",
         "watched_ok": "پوری ویڈیو دیکھ لی گئی۔ سبق مکمل!",
@@ -87,10 +87,10 @@ TEXT = {
         "notes1": "کچھ ایڈوانس مثالوں کے لیے اضافی پیکجز یا ڈیٹا سیٹ درکار ہوتے ہیں۔",
         "notes2": "پاس ورڈ یا نجی API کیز کبھی کوڈ میں شائع نہ کریں۔",
         "footer": "© ایم ایس میر اے آئی اکیڈمی • تعلیمی ویب سائٹ۔",
-        "cert": ":material/workspace_premium: سرٹیفکیٹ", "cert_left": "سرٹیفکیٹ کے لیے مزید {n} اسباق مکمل کریں۔",
+        "cert": "🎓 سرٹیفکیٹ", "cert_left": "سرٹیفکیٹ کے لیے مزید {n} اسباق مکمل کریں۔",
         "cert_name": "سرٹیفکیٹ پر نام (انگلش میں)", "cert_reg": "سرٹیفکیٹ رجسٹر کریں",
         "cert_ok": "سرٹیفکیٹ رجسٹر ہو گیا", "cert_dl": "سرٹیفکیٹ ڈاؤن لوڈ کریں",
-        "card": ":material/badge: سٹوڈنٹ کارڈ", "card_dl": "سٹوڈنٹ کارڈ ڈاؤن لوڈ کریں",
+        "card": "🪪 سٹوڈنٹ کارڈ", "card_dl": "سٹوڈنٹ کارڈ ڈاؤن لوڈ کریں",
         "language": "زبان",
     },
 }
@@ -121,52 +121,68 @@ def language_switch():
              index=0 if lang() == "en" else 1, key="lang_radio", on_change=_set_lang)
 
 
+def tr(en, ur):
+    """English text in English mode, Urdu text in Urdu mode."""
+    return ur if lang() == "ur" else en
+
+
+YOUTUBE = "https://youtube.com/@codewithharry?si=uQs75Aitefppjw3Z"
+WHATSAPP = "https://whatsapp.com/channel/0029VbEPkhwKLaHwvEze5m1r"
+
+
+def social_buttons(where):
+    with st.container(key=f"social_{where}"):
+        st.link_button(tr("YouTube channel", "یوٹیوب چینل"), YOUTUBE,
+                       icon=":material/smart_display:", use_container_width=True)
+        st.link_button(tr("WhatsApp channel", "واٹس ایپ چینل"), WHATSAPP,
+                       icon=":material/forum:", use_container_width=True)
+
+
 def theme_css():
-    rtl = lang() == "ur"
     st.markdown("""<style>
-    @import url('https://fonts.googleapis.com/css2?family=Marcellus&family=Manrope:wght@400;500;700&family=Noto+Nastaliq+Urdu:wght@400;600&display=swap');
-    :root{--ink:#070b14;--panel:#0f1728;--gold:#d8b76a;--gold2:#f4e3b2;--ivory:#f5f1e8;--mist:#b9c0cf;--line:#d8b76a3d}
-    html,body,.stApp{font-family:'Manrope',sans-serif}
-    .stApp{background:radial-gradient(ellipse at 50% -10%,#1b2745 0,var(--ink) 60%) fixed;color:var(--ivory)}
-    header[data-testid=stHeader]{background:transparent}
-    h1,h2,h3{font-family:'Marcellus',serif!important;color:var(--gold2)!important;font-weight:400!important}
-    .block-container{max-width:1180px;padding-top:2rem}
-    section[data-testid=stSidebar]{background:#0a101e;border-right:1px solid var(--line)}
-    .hero{padding:30px 34px;border:1px solid var(--line);border-top:3px solid var(--gold);border-radius:6px;background:linear-gradient(135deg,#16213a,#0b1120);box-shadow:0 18px 50px #0007}
-    .hero h1{font-size:2.6rem;margin:0;padding:0}.hero p{color:var(--mist);margin:10px 0 0}
-    [data-testid=stCaptionContainer]{color:var(--mist)}
-    div[data-testid=stMetric],div[data-testid=stForm],div[data-testid=stExpander] details{background:var(--panel);border:1px solid var(--line);border-radius:8px}
-    div[data-testid=stMetric]{padding:16px 20px}div[data-testid=stForm]{padding:22px}
-    div[data-testid=stMetricValue]{color:var(--gold);font-family:'Marcellus',serif}
-    .stButton button,.stDownloadButton button,.stFormSubmitButton button,.stLinkButton a{border:1px solid var(--gold);border-radius:4px;font-weight:700;background:transparent;color:var(--gold2)}
-    .stButton button:hover,.stDownloadButton button:hover,.stLinkButton a:hover{background:#d8b76a1f;color:#fff;border-color:var(--gold2)}
-    button[kind=primary],button[kind=primaryFormSubmit]{background:linear-gradient(100deg,#b8934a,#f1dca0,#b8934a)!important;color:#171106!important;border:0!important}
-    button:focus-visible,a:focus-visible{outline:2px solid var(--gold2);outline-offset:2px}
-    input,textarea,[data-baseweb=select]>div{background:#0b1222!important;color:var(--ivory)!important}
-    .stTabs [data-baseweb=tab]{font-weight:700}
-    .stTabs [data-baseweb=tab-list]{overflow-x:auto}
-    .stProgress>div>div>div>div{background:linear-gradient(90deg,#b8934a,#f4e3b2)}
-    [data-testid=stImage] img{max-width:100%;height:auto;border-radius:8px}
-    @media(max-width:640px){.block-container{padding:3rem .8rem}.hero{padding:18px}.hero h1{font-size:1.7rem}}
+    @import url('https://fonts.googleapis.com/css2?family=Marcellus&family=Manrope:wght@400;600;700&family=Noto+Nastaliq+Urdu:wght@400;600;700&display=swap');
+    :root {--ink:#07102a; --panel:#0e1b40; --gold:#d8b56a; --pearl:#f5f2ea; --mist:#b9c4dd;}
+    .stApp {background:radial-gradient(ellipse at 50% -10%,#1b3274 0,#0b1736 45%,var(--ink) 100%) fixed; color:var(--pearl);}
+    header[data-testid=stHeader] {background:transparent;}
+    .stApp p, .stApp li, .stApp label, .stApp input, .stApp textarea, .stApp button {font-family:'Manrope',sans-serif;}
+    .stApp h1, .stApp h2, .stApp h3 {font-family:'Marcellus',serif !important; color:var(--pearl); font-weight:400;}
+    .stApp h1 {color:#f0d79c; font-size:clamp(1.7rem,5vw,2.7rem);}
+    .stApp h2 {border-bottom:1px solid #d8b56a66; padding-bottom:.5rem;}
+    .stApp p, .stApp li, .stApp label, .stApp [data-testid=stMetricLabel] {color:var(--pearl);}
+    .stApp [data-testid=stCaptionContainer] p {color:var(--mist);}
+    .block-container {max-width:1100px; padding-top:2rem;}
+    section[data-testid=stSidebar] {background:#081231; border-right:1px solid #d8b56a55;}
+    .stApp input, .stApp textarea {color:var(--pearl) !important; -webkit-text-fill-color:var(--pearl);}
+    .stApp [data-baseweb=input], .stApp [data-baseweb=base-input], .stApp [data-baseweb=textarea],
+    .stApp [data-baseweb=select]>div, [data-testid=stFileUploaderDropzone] {background:var(--panel) !important; color:var(--pearl);}
+    .stApp [data-baseweb=select] * {color:var(--pearl);}
+    [data-baseweb=popover] ul, [data-baseweb=popover] li {background:var(--panel) !important; color:var(--pearl) !important;}
+    [data-testid=stForm], [data-testid=stExpander], div[data-testid=stMetric] {background:#0e1b40cc;
+      border:1px solid #d8b56a55; border-radius:6px; padding:1rem;}
+    [data-testid=stMetricValue] {color:#f0d79c;}
+    [data-testid=stAlert] p {color:var(--pearl);}
+    .stButton button, .stDownloadButton button, [data-testid=stFormSubmitButton] button, .stLinkButton a {
+      background:var(--panel); color:var(--pearl); border:1px solid var(--gold); border-radius:4px; font-weight:700; min-height:2.9rem;}
+    .stButton button:hover, .stDownloadButton button:hover, .stLinkButton a:hover {background:#1b3274; border-color:#f0d79c;}
+    .stApp button[data-testid*=primary], .stDownloadButton button {
+      background:linear-gradient(100deg,#b98f3e,#f3dca2 50%,#c59c4b) !important; border:none;}
+    .stApp button[data-testid*=primary] *, .stDownloadButton button * {color:#0b1430 !important;}
+    .stApp button:disabled {opacity:.45;}
+    .stApp button:focus-visible, .stApp a:focus-visible {outline:2px solid #fff; outline-offset:2px;}
+    .stApp [class*=st-key-social] a[href*=youtube] {background:#a8161d; border-color:#ff8a8f;}
+    .stApp [class*=st-key-social] a[href*=whatsapp] {background:#0b6b43; border-color:#63e3a7;}
+    .stApp [class*=st-key-social] a * {color:#fff;}
+    .stTabs [data-baseweb=tab-list] {overflow-x:auto;}
+    .stTabs [aria-selected=true] p {color:#f0d79c;}
+    .stProgress>div>div>div>div {background:linear-gradient(90deg,#b98f3e,#f3dca2);}
     </style>""", unsafe_allow_html=True)
-    if rtl:
+    if lang() == "ur":
         st.markdown("""<style>
-        .stApp,.stMarkdown,label,input,textarea,h1,h2,h3{direction:rtl;text-align:right}
-        .stApp,.stMarkdown p,label,input,textarea,button p,h1,h2,h3,.hero p{font-family:'Noto Nastaliq Urdu',serif!important;line-height:2.2!important}
-        pre,code,.stCode{direction:ltr;text-align:left;font-family:monospace!important}
+        .stApp p, .stApp li, .stApp label, .stApp input, .stApp textarea, .stApp button,
+        .stApp h1, .stApp h2, .stApp h3 {font-family:'Noto Nastaliq Urdu',serif !important; line-height:2.2;}
+        .stApp [data-testid=stMarkdownContainer], .stApp label, .stApp input, .stApp textarea {direction:rtl; text-align:right;}
+        .stApp pre, .stApp code, .stApp input[type=password], .stApp pre * {direction:ltr; text-align:left; font-family:monospace !important;}
         </style>""", unsafe_allow_html=True)
-
-
-# Apne channel ke links yahan likhein
-YOUTUBE_URL = "https://youtube.com/@codewithharry?si=uQs75Aitefppjw3Z"
-WHATSAPP_URL = "https://whatsapp.com/channel/0029VbEPkhwKLaHwvEze5m1r"
-
-
-def channel_buttons():
-    c1, c2 = st.columns(2)
-    c1.link_button("YouTube", YOUTUBE_URL, icon=":material/smart_display:", use_container_width=True)
-    c2.link_button("WhatsApp", WHATSAPP_URL, icon=":material/forum:", use_container_width=True)
-
 
 TEXT["en"]["name_help"] = "Write in English letters. It is printed on your student card and certificate."
 TEXT["ur"]["name_help"] = "انگلش حروف میں لکھیں۔ یہی نام سٹوڈنٹ کارڈ اور سرٹیفکیٹ پر چھپے گا۔"
@@ -195,9 +211,9 @@ TEXT["ur"].update(photo="پروفائل تصویر (ضروری)", photo_req="ب�
                   completed_on="تکمیل کی تاریخ")
 
 TEXT["en"].update(
-    nav_course=":material/menu_book: Course", nav_quiz=":material/edit_note: Quizzes", nav_profile=":material/person: Profile", nav_admin=":material/admin_panel_settings: Admin",
+    nav_course="📚 Course", nav_quiz="📝 Quizzes", nav_profile="👤 Profile", nav_admin="🛡️ Admin",
     exercise="Exercise", ex_hint="Hint: start from the example in the Code tab and change one thing at a time.",
-    ex_mark="Mark exercise as done", ex_done="Exercise completed :material/check_circle:", ex_needed="Finish the exercise first, then you can complete this lesson.",
+    ex_mark="Mark exercise as done", ex_done="Exercise completed ✅", ex_needed="Finish the exercise first, then you can complete this lesson.",
     quiz_title="Module Quizzes", quiz_pick="Choose module quiz", quiz_submit="Submit answers",
     quiz_all="Please answer every question.", quiz_pass="Passed! Score: {s}/{n}", quiz_fail="Not passed yet. Score: {s}/{n}. Study the module and try again.",
     quiz_new="Try again with new order", quiz_pass_mark="Pass mark: {p}/{n}", quizzes_passed="Quizzes passed: {a}/{b}",
@@ -208,9 +224,9 @@ TEXT["en"].update(
     admin_title="Admin panel", admin_total="Total students", admin_search="Search students", admin_csv="Download CSV",
     cert_left="Complete all lessons and quizzes to get your certificate.")
 TEXT["ur"].update(
-    nav_course=":material/menu_book: کورس", nav_quiz=":material/edit_note: کوئز", nav_profile=":material/person: پروفائل", nav_admin=":material/admin_panel_settings: ایڈمن",
+    nav_course="📚 کورس", nav_quiz="📝 کوئز", nav_profile="👤 پروفائل", nav_admin="🛡️ ایڈمن",
     exercise="مشق", ex_hint="اشارہ: Code ٹیب کی مثال سے شروع کریں اور ایک وقت میں ایک چیز بدلیں۔",
-    ex_mark="مشق مکمل کا نشان لگائیں", ex_done="مشق مکمل :material/check_circle:", ex_needed="پہلے مشق مکمل کریں، پھر سبق مکمل کر سکیں گے۔",
+    ex_mark="مشق مکمل کا نشان لگائیں", ex_done="مشق مکمل ✅", ex_needed="پہلے مشق مکمل کریں، پھر سبق مکمل کر سکیں گے۔",
     quiz_title="ماڈیول کوئز", quiz_pick="ماڈیول کوئز چنیں", quiz_submit="جوابات جمع کرائیں",
     quiz_all="براہِ کرم ہر سوال کا جواب دیں۔", quiz_pass="کامیاب! سکور: {s}/{n}", quiz_fail="ابھی کامیاب نہیں۔ سکور: {s}/{n}۔ ماڈیول دوبارہ پڑھیں اور کوشش کریں۔",
     quiz_new="نئی ترتیب کے ساتھ دوبارہ کوشش", quiz_pass_mark="پاس مارکس: {p}/{n}", quizzes_passed="کامیاب کوئز: {a}/{b}",
@@ -225,11 +241,7 @@ TEXT["en"].update(covers="This video covers lessons: {l}", bonus_video="Bonus pr
 TEXT["ur"].update(covers="یہ ویڈیو ان اسباق کو شامل کرتی ہے: {l}", bonus_video="اضافی پراجیکٹ ویڈیو (اختیاری)")
 
 
-TEXT["en"].update(nav_review=":material/star: Rate & Review", rating="Your rating", comment="Your review",
+TEXT["en"].update(nav_review="Rate & Review", rating="Your rating", comment="Your review",
                   review_private="All students can see your name, rating and review. Your email and ID stay private.")
-TEXT["ur"].update(nav_review=":material/star: ریٹنگ اور رائے", rating="آپ کی ریٹنگ", comment="آپ کی رائے",
+TEXT["ur"].update(nav_review="ریٹنگ اور رائے", rating="آپ کی ریٹنگ", comment="آپ کی رائے",
                   review_private="آپ کا نام، ریٹنگ اور رائے تمام طلبہ دیکھ سکتے ہیں۔ آپ کی ای میل اور آئی ڈی نجی رہیں گی۔")
-
-TEXT["en"].update(err_net='Please check your internet connection and try again.', err_EMAIL_EXISTS='An account with this email already exists. Please log in.', err_INVALID_LOGIN_CREDENTIALS='Incorrect email or password.', err_EMAIL_NOT_FOUND='No account was found for this email.', err_INVALID_EMAIL='Please enter a valid email address.', err_TOO_MANY_ATTEMPTS_TRY_LATER='Too many attempts. Please try again later.', err_USER_DISABLED='This account has been disabled. Contact the academy.', err_other='Something went wrong ({code}). Please try again.', err_review_need='Please choose a star rating and write your review.', err_review_first='Rate and review the course to unlock your certificate.', err_avg='Average rating')
-
-TEXT["ur"].update(err_net='انٹرنیٹ کنکشن چیک کریں اور دوبارہ کوشش کریں۔', err_EMAIL_EXISTS='اس ای میل سے اکاؤنٹ پہلے سے موجود ہے۔ لاگ اِن کریں۔', err_INVALID_LOGIN_CREDENTIALS='ای میل یا پاس ورڈ غلط ہے۔', err_EMAIL_NOT_FOUND='اس ای میل کا کوئی اکاؤنٹ نہیں ملا۔', err_INVALID_EMAIL='درست ای میل ایڈریس لکھیں۔', err_TOO_MANY_ATTEMPTS_TRY_LATER='بہت زیادہ کوششیں ہو چکی ہیں۔ کچھ دیر بعد کوشش کریں۔', err_USER_DISABLED='یہ اکاؤنٹ بند کر دیا گیا ہے۔ اکیڈمی سے رابطہ کریں۔', err_other='کوئی خرابی پیش آئی ({code})۔ دوبارہ کوشش کریں۔', err_review_need='سٹار ریٹنگ منتخب کریں اور اپنی رائے لکھیں۔', err_review_first='سرٹیفکیٹ حاصل کرنے کے لیے پہلے کورس کو ریٹنگ اور رائے دیں۔', err_avg='اوسط ریٹنگ')
