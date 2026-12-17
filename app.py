@@ -1,10 +1,11 @@
 """Python in Urdu - 35 Days Course (MS Meer AI Academy)."""
 import io
+import math
 import random
 from pathlib import Path
 
 import streamlit as st
-from PIL import Image, ImageDraw, ImageFont
+from PIL import Image, ImageDraw, ImageFont, ImageOps
 
 import auth
 import course_extra
@@ -79,22 +80,78 @@ def font(size, bold=False):
     return ImageFont.truetype(str(ROOT / f"CrimsonText-{'SemiBold' if bold else 'Regular'}.ttf"), size)
 
 
-def certificate_pdf(cert):
-    """A4 landscape certificate, returned as PDF bytes."""
-    img = Image.new("RGB", (1754, 1240), "#fffdf6")
-    d = ImageDraw.Draw(img)
-    d.rectangle((40, 40, 1714, 1200), outline="#b8902f", width=10)
-    for y, text, size, bold in (
-            (170, ACADEMY, 70, True), (290, "Certificate of Completion", 90, True),
-            (420, "This certifies that", 40, False), (520, cert["name"], 80, True),
-            (630, "has passed the final exam of", 40, False), (710, COURSE, 56, True),
-            (810, f"Date: {auth.pretty_date(cert['date'])}    Certificate No: {cert['number']}", 34, False),
-            (1010, LECTURER, 46, True), (1065, "Lecturer", 32, False),
-            (1150, "Video lessons: CodeWithHarry (YouTube)", 26, False)):
-        d.text((877, y), text, font=font(size, bold), fill="#1b2540", anchor="mm")
-    img.paste(auth.qr_image(auth.verify_text(cert["number"], "cert"), 200), (1430, 920))
+def certificate_pdf(cert, student=None):
+    """Navy and gold A4 landscape certificate with verify QR, as PDF bytes."""
+    student = student or {}
+    W, H, white = 2000, 1414, "#e8eefc"
+    img = Image.composite(Image.new("RGB", (W, H), "#060c1c"), Image.new("RGB", (W, H), "#162a50"),
+                          Image.radial_gradient("L").resize((W, H)))
+    gold = Image.new("L", (W, H), 0)  # everything drawn here gets the gold gradient
+    g, d = ImageDraw.Draw(gold), ImageDraw.Draw(img)
+    fancy = lambda size: ImageFont.truetype(str(ROOT / "texgyrechorus-mediumitalic.otf"), size)
+
+    def text(y, value, f, on=None, x=1000, limit=1500):
+        while f.size > 20 and d.textlength(value, font=f) > limit:
+            f = f.font_variant(size=f.size - 2)
+        (on or g).text((x, y), value, font=f, fill=255 if on is None else white, anchor="mm")
+
+    g.rectangle((40, 40, 1960, 1374), outline=255, width=12)
+    g.rectangle((68, 68, 1932, 1346), outline=255, width=3)
+    for x, sx in ((94, 1), (1906, -1)):
+        for y, sy in ((94, 1), (1320, -1)):
+            for k in (0, 18):
+                g.line((x + sx * k, y + sy * 164, x + sx * k, y + sy * k, x + sx * 164, y + sy * k), fill=255, width=4)
+            cx, cy = x + sx * 54, y + sy * 54
+            g.polygon([(cx, cy - 18), (cx + 18, cy), (cx, cy + 18), (cx - 18, cy)], fill=255)
+
+    mask = Image.new("L", (240, 240), 0)
+    ImageDraw.Draw(mask).ellipse((0, 0, 239, 239), fill=255)
+    img.paste(Image.open(LOGO).convert("RGB").resize((240, 240)), (880, 110), mask)
+    g.ellipse((877, 107, 1123, 353), outline=255, width=6)
+
+    text(420, ACADEMY.upper(), font(80, True))
+    text(532, "Certificate of Completion", fancy(96))
+    text(624, "This certificate is proudly presented to", font(40), d)
+    text(752, cert["name"], fancy(140))
+    g.line((520, 840, 1480, 840), fill=255, width=3)
+    text(894, f"for successfully completing all {DAYS} days of", font(40), d)
+    text(954, COURSE, font(50), d)
+    text(1010, f"Lecturer: {LECTURER} (CodeWithHarry video lessons)", font(30), d)
+
+    for x, file, title in ((460, "signature_director.png", "Director"),
+                           (1540, "signature_instructor.png", "Instructor")):
+        ink = Image.open(ROOT / file).convert("L")
+        ink = ink.crop(ink.point(lambda v: 255 if v > 40 else 0).getbbox())
+        ink.thumbnail((300, 150))
+        gold.paste(255, (x - ink.width // 2, 1170 - ink.height), ink)
+        g.line((x - 210, 1180, x + 210, 1180), fill=255, width=3)
+        text(1215, title, font(36), x=x)
+
+    for i in range(44):  # seal
+        a = math.radians(i * 360 / 44)
+        g.line((1000 + 88 * math.cos(a), 1139 + 88 * math.sin(a),
+                1000 + 112 * math.cos(a), 1139 + 112 * math.sin(a)), fill=255, width=8)
+    g.ellipse((920, 1059, 1080, 1219), outline=255, width=8)
+    text(1124, str(DAYS), font(64, True))
+    text(1175, "DAYS", font(28))
+
+    issued = f"Certificate No: {cert['number']}     Issue Date: {cert['date']}"
+    text(1283, issued, font(30), d)
+    if student.get("admission_no"):
+        text(1321, f"Admission No: {student['admission_no']}     Admission Date: {student.get('admission_date', '')}",
+             font(30), d)
+
+    shade = Image.linear_gradient("L").rotate(90).resize((250, H))
+    band = Image.new("L", (W, H))
+    for i in range(W // 250):
+        band.paste(shade if i % 2 else ImageOps.mirror(shade), (i * 250, 0))
+    img.paste(Image.composite(Image.new("RGB", (W, H), "#ffeeb4"), Image.new("RGB", (W, H), "#b08530"), band),
+              (0, 0), gold)
+
+    img.paste(auth.qr_image(auth.verify_text(cert["number"], "cert"), 170), (1560, 140))
+    d.text((1645, 335), "Scan to verify", font=font(28), fill=white, anchor="mm")
     out = io.BytesIO()
-    img.save(out, "PDF", resolution=150)
+    img.save(out, "PDF", resolution=171)
     return out.getvalue()
 
 
@@ -175,7 +232,7 @@ def certificate_page(uid, student, done):
     if not cert:
         cert = auth.create_certificate(auth.db().transaction(), uid, student["full_name"])
     st.success(tr(f"Congratulations! {cert['number']}", f"مبارک ہو! {cert['number']}"))
-    st.download_button(tr("Download Certificate (PDF)", "سرٹیفکیٹ ڈاؤن لوڈ کریں (PDF)"), certificate_pdf(cert),
+    st.download_button(tr("Download Certificate (PDF)", "سرٹیفکیٹ ڈاؤن لوڈ کریں (PDF)"), certificate_pdf(cert, student),
                        f"{cert['number']}.pdf", "application/pdf", icon=":material/download:")
 
 

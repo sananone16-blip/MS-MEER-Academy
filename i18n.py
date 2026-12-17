@@ -152,11 +152,6 @@ def theme_css():
     .stApp [data-testid=stCaptionContainer] p {color:var(--mist);}
     .block-container {max-width:1100px; padding-top:2rem;}
     section[data-testid=stSidebar] {background:#081231; border-right:1px solid #d8b56a55;}
-    .stApp input, .stApp textarea {color:var(--pearl) !important; -webkit-text-fill-color:var(--pearl);}
-    .stApp [data-baseweb=input], .stApp [data-baseweb=base-input], .stApp [data-baseweb=textarea],
-    .stApp [data-baseweb=select]>div, [data-testid=stFileUploaderDropzone] {background:var(--panel) !important; color:var(--pearl);}
-    .stApp [data-baseweb=select] * {color:var(--pearl);}
-    [data-baseweb=popover] ul, [data-baseweb=popover] li {background:var(--panel) !important; color:var(--pearl) !important;}
     [data-testid=stForm], [data-testid=stExpander], div[data-testid=stMetric] {background:#0e1b40cc;
       border:1px solid #d8b56a55; border-radius:6px; padding:1rem;}
     [data-testid=stMetricValue] {color:#f0d79c;}
@@ -175,6 +170,17 @@ def theme_css():
     .stTabs [data-baseweb=tab-list] {overflow-x:auto;}
     .stTabs [aria-selected=true] p {color:#f0d79c;}
     .stProgress>div>div>div>div {background:linear-gradient(90deg,#b98f3e,#f3dca2);}
+    /* Readable whichever Streamlit theme is active: white boxes, navy text */
+    .stApp :is([data-testid=stTextInput],[data-testid=stTextArea],[data-testid=stNumberInput],[data-testid=stSelectbox]) > div:not([data-testid=stWidgetLabel]):not(label),
+    .stApp :is([data-testid=stTextInput],[data-testid=stTextArea],[data-testid=stNumberInput],[data-testid=stSelectbox]) > div:not([data-testid=stWidgetLabel]):not(label) * {
+      background-color:#fff !important; color:#0b1736 !important; -webkit-text-fill-color:#0b1736 !important;}
+    [role=listbox], [role=listbox] * {background-color:#fff !important; color:#0b1736 !important;}
+    .stApp [data-testid=stAlert] > div, .stApp [data-testid=stAlertContainer] {background:#14275c !important; border:1px solid #d8b56a;}
+    .stApp [data-testid=stAlert] * {color:#fff !important;}
+    .stApp [data-testid=stFileUploader] section {background:#0e1b40 !important;}
+    .stApp [data-testid=stFileUploader] section * {color:#f5f2ea !important;}
+    .stApp button[data-testid*=primary] *, .stDownloadButton button * {color:#0b1430 !important; -webkit-text-fill-color:#0b1430; font-weight:700;}
+    .stApp [class*=st-key-social] a * {color:#fff !important; font-weight:700;}
     </style>""", unsafe_allow_html=True)
     if lang() == "ur":
         st.markdown("""<style>

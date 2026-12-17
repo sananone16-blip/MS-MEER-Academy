@@ -101,15 +101,17 @@ def splash():
         return
     logo = base64.b64encode(LOGO.read_bytes()).decode()
     box = st.empty()
-    box.markdown(f"""<style>
-    .splash{{position:fixed;inset:0;z-index:999999;background:#07102a;display:flex;
-    flex-direction:column;align-items:center;justify-content:center;gap:24px}}
-    .splash img{{width:min(60vw,260px)}}
-    .ring{{width:42px;height:42px;border:4px solid #34445d;border-top-color:#f5c96a;
-    border-radius:50%;animation:spin 1s linear infinite}}
-    @keyframes spin{{to{{transform:rotate(360deg)}}}}
-    </style><div class="splash"><img src="data:image/png;base64,{logo}" alt="MS Meer AI Academy">
-    <div class="ring"></div></div>""", unsafe_allow_html=True)
+    # no indentation or blank lines: Markdown would show indented HTML as a code box
+    box.markdown(
+        "<style>.splash{position:fixed;inset:0;z-index:999999;background:#07102a;display:flex;"
+        "flex-direction:column;align-items:center;justify-content:center;gap:22px}"
+        ".splash img{width:min(55vw,230px);border-radius:50%}"
+        ".bar{width:min(70vw,420px);height:12px;border-radius:8px;background:#343a4d;overflow:hidden}"
+        ".bar i{display:block;height:100%;width:100%;background:#ffb703;animation:load 2.4s ease-out both}"
+        "@keyframes load{from{width:0}}.splash span{color:#fff;font-size:1.15rem}</style>"
+        f'<div class="splash"><img src="data:image/png;base64,{logo}" alt="MS Meer AI Academy">'
+        f'<div class="bar"><i></i></div><span>{tr("Loading...", "لوڈ ہو رہا ہے...")}</span></div>',
+        unsafe_allow_html=True)
     time.sleep(2.5)
     box.empty()
     st.session_state.splash_done = True
