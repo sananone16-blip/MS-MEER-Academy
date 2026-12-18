@@ -59,7 +59,7 @@ def load(uid, folder, key):
     return snap.to_dict() if snap.exists else None
 
 
-_LISTS = {"handwriting": "hw35", "project_shots": "shots35"}  # list of days / projects that have a picture
+_LISTS = {"handwriting": "hw35", "project_shots": "shots35", "final_project_shots": "fpshots35"}  # list of days / projects that have a picture
 
 
 def save(uid, folder, key, jpeg):
@@ -90,7 +90,7 @@ def picture_box(uid, folder, key, label, widget_key):
     return bool(saved)
 
 
-def read_code_file(file):
+def read_code_file(file, max_len=5000):
     """Text of an uploaded .py file as (code, error)."""
     if file.size > MAX_CODE_FILE:
         return "", tr("File is too big (maximum 100 KB).", "فائل بہت بڑی ہے (زیادہ سے زیادہ 100 KB)۔")
@@ -98,4 +98,4 @@ def read_code_file(file):
         text = file.getvalue().decode("utf-8-sig")
     except UnicodeDecodeError:
         return "", tr("The file must be a plain text .py file (UTF-8).", "فائل سادہ ٹیکسٹ .py (UTF-8) ہونی چاہیے۔")
-    return security.clean(text, 5000, multiline=True, code=True, label=tr("Code", "کوڈ"))
+    return security.clean(text, max_len, multiline=True, code=True, label=tr("Code", "کوڈ"))

@@ -1,7 +1,8 @@
-import csv, io, random
+import csv, io, random, time
 import streamlit as st
 from icons import ic
 import auth
+import exam
 import course_extra
 import review_ui
 import security
@@ -68,15 +69,26 @@ def profile_page(uid, student):
             st.error(error) if error else st.success(t("pw_changed"))
 
 
-def admin_page(student, certificate_image, certificate_pdf, lessons=None):
+def load_students(force=False):
+    """All student records, kept for 5 minutes in this admin's session so that every click does not
+    read thousands of documents again (Firestore free plan: 50,000 reads per day).
+    Returns ([(uid, record), ...], loaded_at)."""
+    cache = st.session_state.get("_students_cache")
+    if force or not cache or time.time() - cache[0] > 300:
+        cache = (time.time(), [(doc.id, doc.to_dict()) for doc in auth.db().collection("students").limit(5000).stream()])
+        st.session_state["_students_cache"] = cache
+    return cache[1], cache[0]
+
+
+def admin_page(student, certificate_image, certificate_pdf):
     if not auth.require_admin(student):  # second lock: even if called by mistake, non-admins see nothing
         return
     st.header(ic("shield") + " " + "" + t("admin_title"))
     rows, projects, people, uids = [], {}, {}, {}
-    for doc in auth.db().collection("students").limit(5000).stream():
-        s = doc.to_dict()
+    all_students, _ = load_students()
+    for uid_, s in all_students:
         people[f"{s.get('admission_no')} - {s.get('full_name')}"] = s
-        uids[f"{s.get('admission_no')} - {s.get('full_name')}"] = doc.id
+        uids[f"{s.get('admission_no')} - {s.get('full_name')}"] = uid_
         if s.get("projects35"):
             projects[f"{s.get('admission_no')} - {s.get('full_name')}"] = s["projects35"]
         done = len(set(s.get("days35", [])))
@@ -86,7 +98,7 @@ def admin_page(student, certificate_image, certificate_pdf, lessons=None):
                      "Phone": s.get("phone"), "Email": s.get("email"), "Lessons": done,
                      "Videos watched (80%+)": len(set(s.get("watched35", []))),
                      "Handwriting photos": len(set(s.get("hw35", []))),
-                     "Final exam": s.get("final", ""),
+                     "Final exam": exam.status(s),
                      "Quizzes passed": sum(v >= 7 for v in (s.get("quiz35") or {}).values()),
                      "Quiz correct answers": f"{sum((s.get('quiz35') or {}).values())}/100",
                      "Projects": len(s.get("projects35") or {}),
@@ -106,7 +118,6 @@ def admin_page(student, certificate_image, certificate_pdf, lessons=None):
         st.download_button(t("admin_csv"), out.getvalue().encode("utf-8-sig"), "students.csv", "text/csv")
 
     admin_documents(people, certificate_image, certificate_pdf)
-    admin_student_detail(people, uids, lessons)
 
     st.subheader(tr("Student projects", "طلبہ کے پراجیکٹ"))
     if not projects:
@@ -116,64 +127,6 @@ def admin_page(student, certificate_image, certificate_pdf, lessons=None):
     for number, code in sorted(projects[who].items(), key=lambda item: int(item[0])):
         with st.expander(tr("Project", "پراجیکٹ") + f" {int(number) + 1}"):
             st.code(code, language="python")
-
-
-def _stamp(sec):
-    sec = int(sec or 0)
-    return f"{sec // 60}:{sec % 60:02d}"
-
-
-def admin_student_detail(people, uids, lessons):
-    """One student: lessons, videos, handwriting photos, quiz scores and projects."""
-    st.subheader(tr("Student report", "طالب علم کی رپورٹ"))
-    if not people:
-        return
-    label = st.selectbox(tr("Choose student", "طالب علم چنیں"), list(people), key="report_student")
-    s, uid = people[label], uids[label]
-    days_done, seen = set(s.get("days35", [])), set(s.get("watched35", []))
-    video, quiz = s.get("video35") or {}, s.get("quiz35") or {}
-    hw, shots, projects = set(s.get("hw35", [])), set(s.get("shots35", [])), s.get("projects35") or {}
-    c = st.columns(5)
-    c[0].metric(tr("Lessons done", "مکمل اسباق"), f"{len(days_done)}/35")
-    c[1].metric(tr("Videos watched", "دیکھی ویڈیوز"), len(seen))
-    c[2].metric(tr("Handwriting photos", "لکھائی کی تصاویر"), len(hw))
-    c[3].metric(tr("Quiz correct answers", "کوئز کے درست جوابات"), f"{sum(quiz.values())}/100")
-    c[4].metric(tr("Projects", "پراجیکٹس"), len(projects))
-
-    st.markdown("**" + tr("Lessons and videos", "اسباق اور ویڈیوز") + "**")
-    rows = []
-    for day in range(1, 36):
-        v = video.get(str(day)) or {}
-        rows.append({"Day": day, "Lesson": lessons[day - 1][0] if lessons else "",
-                     "Video watched %": int(v.get("pct", 0)), "Stopped at": _stamp(v.get("pos")),
-                     "Video 80%+": day in seen, "Handwriting photo": day in hw, "Lesson completed": day in days_done})
-    st.dataframe(rows, hide_index=True)
-
-    st.markdown("**" + tr("Quizzes (best score)", "کوئز (بہترین سکور)") + "**")
-    st.dataframe([{"Quiz": f"{i + 1}. {q[0]}", "Correct answers": f"{quiz.get(str(i), 0)}/10" if str(i) in quiz else "not attempted",
-                   "Passed": quiz.get(str(i), 0) >= course_extra.PASS} for i, q in enumerate(course_extra.QUIZZES)],
-                 hide_index=True)
-
-    st.markdown("**" + tr("Handwriting photos", "لکھائی کی تصاویر") + "**")
-    if hw:
-        day = st.selectbox(tr("Day", "دن"), sorted(hw), key=f"hw_day_{uid}")
-        pic = uploads.load(uid, "handwriting", day)
-        if pic:
-            st.image(pic["image"], caption=f"Day {day} - {pic['date']}", width=600)
-    else:
-        st.info(tr("No handwriting photo uploaded yet.", "ابھی کوئی لکھائی کی تصویر اپ لوڈ نہیں ہوئی۔"))
-
-    st.markdown("**" + tr("Projects", "پراجیکٹس") + "**")
-    if not projects:
-        st.info(tr("No projects submitted yet.", "ابھی کوئی پراجیکٹ جمع نہیں ہوا۔"))
-    for number, code in sorted(projects.items(), key=lambda item: int(item[0])):
-        n = int(number)
-        with st.expander(f"{n + 1}. {course_extra.PROJECTS[n][0]}"):
-            st.code(code, language="python")
-            if n in shots:
-                pic = uploads.load(uid, "project_shots", n)
-                if pic:
-                    st.image(pic["image"], caption=f"Output screenshot - {pic['date']}", width=500)
 
 
 def admin_documents(people, certificate_image, certificate_pdf):

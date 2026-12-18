@@ -34,6 +34,9 @@ def require_secrets(names):
 _CONTROL = re.compile(r"[\x00-\x08\x0b\x0c\x0e-\x1f\x7f\u200b-\u200f\u202a-\u202e\u2066-\u2069]")
 _SCRIPTY = re.compile(r"<\s*/?\s*(script|iframe|object|embed|svg|img|style|link|meta|form|input|body|html)\b"
                       r"|javascript\s*:|vbscript\s*:|data\s*:\s*text/html|\bon[a-z]{3,}\s*=\s*[\"'`]", re.I)
+# Python code is only ever shown with st.code (which escapes it), so for code we refuse real HTML tags only:
+# "online = 'yes'" or "if x < input('n')" are normal Python and must not be rejected.
+_SCRIPTY_CODE = re.compile(r"<\s*/?(script|iframe|object|embed)\b|javascript\s*:|vbscript\s*:|data\s*:\s*text/html", re.I)
 _EMAIL = re.compile(r"^[A-Za-z0-9._%+\-]+@[A-Za-z0-9\-]+(\.[A-Za-z0-9\-]+)*\.[A-Za-z]{2,}$")
 
 
@@ -55,7 +58,7 @@ def clean(value, max_len, *, multiline=False, code=False, required=True, label=N
     if len(text) > max_len:
         return text[:max_len], tr(f"{label} is too long (maximum {max_len} characters).",
                                   f"{label} بہت لمبا ہے (زیادہ سے زیادہ {max_len} حروف)۔")
-    if _SCRIPTY.search(text) or (not code and ("<" in text or ">" in text)):
+    if (_SCRIPTY_CODE if code else _SCRIPTY).search(text) or (not code and ("<" in text or ">" in text)):
         return "", tr(f"{label} contains characters that are not allowed.", f"{label} میں غیر مجاز حروف ہیں۔")
     return text, None
 

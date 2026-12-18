@@ -12,7 +12,11 @@ from PIL import Image, ImageDraw, ImageFont, ImageOps
 import ai_teacher
 import auth
 import course_extra
+import dashboard
+import exam
 import extras
+import final_project
+import reports
 import security
 import uploads
 import video
@@ -22,7 +26,7 @@ ROOT = Path(__file__).parent
 LOGO = ROOT / "ms_meer_ai_academy_logo.png"
 COURSE, ACADEMY, LECTURER = "Python in Urdu - 35 Days Course", "MS Meer AI Academy", "Haris Ali Khan"
 PLAYLIST = "PLu0W_9lII9agwh1XjRt242xIpHhPT2llg"
-DAYS, EXAM_PASS = 35, 9  # pass mark: 9 of 15
+DAYS = 35  # the final exam rules (questions, pass mark, time) are at the top of exam.py
 
 # (day topic, handwriting task)
 LESSONS = """Introduction to Python|Write 3 reasons to learn Python.
@@ -62,23 +66,6 @@ Exception handling|Handle division by zero.
 Revision and finally|Write try, except, finally and revise your notes."""
 LESSONS = [line.split("|") for line in LESSONS.splitlines()]
 
-# question | correct | wrong | wrong
-EXAM = """Which prints text in Python?|print()|echo()|show()
-Type of 3.5?|float|int|str
-Which starts a comment?|#|//|<!--
-What does input() return?|str|int|bool
-What is 7 // 2?|3|3.5|4
-"PYTHON"[0:2] is?|PY|PYT|YT
-Which is a list?|[1, 2]|(1, 2)|{1, 2}
-Which cannot be changed?|tuple|list|dict
-Which defines a function?|def|func|function
-Which stops a loop?|break|continue|pass
-list(range(3)) is?|[0, 1, 2]|[1, 2, 3]|[0, 1, 2, 3]
-Which keeps only unique items?|set|list|tuple
-Dictionary stores?|key-value pairs|only numbers|only text
-Which catches errors?|try / except|if / else|for / in
-A function calling itself is?|recursion|iteration|casting"""
-EXAM = [line.split("|") for line in EXAM.splitlines()]
 
 
 def font(size, bold=False):
@@ -181,10 +168,11 @@ def lesson_page(uid, student, done):
         format_func=lambda n: f"{tr('Day', 'دن')} {n}: {LESSONS[n - 1][0]}" + (f" ({tr('done', 'مکمل')})" if n in done else "" if n == unlocked else f" ({tr('locked', 'بند')})"))
     if day > unlocked:
         st.warning(tr(f"Day {day} is locked. Complete Day {unlocked} first.", f"دن {day} بند ہے۔ پہلے دن {unlocked} مکمل کریں۔"))
+        ai_teacher.render(unlocked, *LESSONS[unlocked - 1])
         return
     title, task = LESSONS[day - 1]
     _lesson_content(uid, student, done, day, title, task)
-    ai_teacher.render(day, title, task)  # "Ask AI Teacher" box at the bottom of every open lesson
+    ai_teacher.render(day, title, task)  # round floating AI Teacher button
 
 
 def _lesson_content(uid, student, done, day, title, task):
@@ -218,44 +206,27 @@ def _lesson_content(uid, student, done, day, title, task):
         st.rerun()
 
 
-def exam_page(uid, student, done):
-    st.header(tr(ic("assignment") + " " + "Final Exam", ic("assignment") + " " + "فائنل امتحان"))
-    if len(done) < DAYS:
-        st.warning(tr(f"Locked. {len(done)}/{DAYS} completed.", f"بند ہے۔ {len(done)}/{DAYS} مکمل۔"))
-        return
-    if student.get("final", 0) >= EXAM_PASS:
-        st.success(tr(f"Passed: {student['final']}/{len(EXAM)}. Open the Certificate page.", f"کامیاب: {student['final']}/{len(EXAM)}۔ سرٹیفکیٹ کا صفحہ کھولیں۔"))
-        return
-    with st.form("exam"):
-        answers = []
-        for i, (question, *options) in enumerate(EXAM):
-            random.Random(i).shuffle(options)
-            answers.append(st.radio(f"{i + 1}. {question}", options, index=None, key=f"q{i}"))
-        if st.form_submit_button(tr("Submit exam", "امتحان جمع کریں")):
-            score = sum(a == q[1] for a, q in zip(answers, EXAM))
-            auth.db().collection("students").document(uid).update({"final": score})
-            if score >= EXAM_PASS:
-                st.success(tr(f"Passed: {score}/{len(EXAM)}. Open the Certificate page.", f"کامیاب: {score}/{len(EXAM)}۔ سرٹیفکیٹ کا صفحہ کھولیں۔"))
-            else:
-                st.error(tr(f"{score}/{len(EXAM)}. You need {EXAM_PASS}. Please try again.", f"{score}/{len(EXAM)}۔ کامیابی کے لیے {EXAM_PASS} درکار ہیں۔ دوبارہ کوشش کریں۔"))
-
-
 def certificate_page(uid, student, done):
     st.header(tr(ic("workspace_premium") + " " + "Certificate", ic("workspace_premium") + " " + "سرٹیفکیٹ"))
     cert = student.get("certificate35")
     if not cert:
         todo = course_extra.pending(student)
         checks = [(len(done) >= DAYS, tr(f"Days completed: {len(done)}/{DAYS}", f"مکمل دن: {len(done)}/{DAYS}")),
-                  (student.get("final", 0) >= EXAM_PASS, tr("Final exam passed", "فائنل امتحان پاس")),
+                  (exam.passed(student), tr("Final exam passed", "فائنل امتحان پاس")),
                   (sum(v >= course_extra.PASS for v in (student.get("quiz35") or {}).values()) >= 10, tr("10 quizzes passed", "10 کوئز کامیاب")),
-                  (len(student.get("projects35") or {}) >= 10, tr("10 projects submitted", "10 پراجیکٹ جمع"))]
+                  (len(student.get("projects35") or {}) >= 10, tr("10 projects submitted", "10 پراجیکٹ جمع")),
+                  (final_project.done(student), tr("Final project approved", "فائنل پراجیکٹ منظور"))]
         for ok, text in checks:
             st.write(ic('check' if ok else 'circle') + f" {text}")
-        if len(done) < DAYS or student.get("final", 0) < EXAM_PASS:
+        if len(done) < DAYS or not exam.passed(student):
             st.warning(tr("Complete all 35 days and pass the Final Exam.", "تمام 35 دن مکمل کریں اور فائنل امتحان پاس کریں۔"))
             return
         if todo:
             st.warning("" + " • ".join(todo))
+            return
+        if not final_project.done(student):
+            st.warning(tr("Build your Final Project and wait for the teacher's approval.",
+                          "اپنا فائنل پراجیکٹ بنائیں اور استاد کی منظوری کا انتظار کریں۔"))
             return
     if not extras.has_review(uid):
         st.info(tr("Please rate and review the course to get your certificate.", "سرٹیفکیٹ لینے کے لیے پہلے کورس کو ریٹنگ اور رائے دیں۔"))
@@ -284,13 +255,14 @@ done = set(student.get("days35", []))
 with st.sidebar:
     st.image(str(LOGO), width=90)
     st.write(f"**{student['full_name']}**  \n{student['admission_no']}")
-    pages = ["Lessons", "Quizzes", "Projects", "Final Exam", "Certificate", "Profile & ID Card", "Rate & Review", "About"]
+    pages = ["Lessons", "Dashboard", "Quizzes", "Projects", "Final Exam", "Final Project", "Certificate", "Profile & ID Card", "Rate & Review", "About"]
     if auth.is_admin(student):
-        pages.append("Admin")
-    labels = {"Lessons": ("menu_book", "اسباق"), "Quizzes": ("quiz", "کوئز"), "Projects": ("code", "پراجیکٹس"),
-              "Final Exam": ("assignment", "فائنل امتحان"), "Certificate": ("workspace_premium", "سرٹیفکیٹ"),
+        pages += ["Admin", "Student Reports"]
+    labels = {"Dashboard": ("chart", "ڈیش بورڈ"), "Lessons": ("menu_book", "اسباق"), "Quizzes": ("quiz", "کوئز"), "Projects": ("code", "پراجیکٹس"),
+              "Final Exam": ("assignment", "فائنل امتحان"), "Final Project": ("award", "فائنل پراجیکٹ"), "Certificate": ("workspace_premium", "سرٹیفکیٹ"),
               "Profile & ID Card": ("badge", "پروفائل اور کارڈ"), "Rate & Review": ("star", "ریٹنگ اور رائے"),
-              "About": ("info", "تعارف"), "Admin": ("shield", "ایڈمن")}
+              "About": ("info", "تعارف"), "Admin": ("shield", "ایڈمن"),
+              "Student Reports": ("chart", "طلبہ رپورٹس")}
     page = st.radio(tr("Menu", "مینو"), pages,
                     format_func=lambda p: ic(labels[p][0]) + f" {tr(p, labels[p][1])}")
     language_switch()
@@ -303,14 +275,18 @@ if page != "Lessons":
     video.leave()  # the next lesson opens at the saved position
 st.title(COURSE)
 st.caption(tr(f"By {ACADEMY}. Lecturer: {LECTURER}", f"{ACADEMY}۔ لیکچرر: {LECTURER}"))
-if page == "Lessons":
+if page == "Dashboard":
+    dashboard.page(student, done, DAYS)
+elif page == "Lessons":
     lesson_page(uid, student, done)
 elif page == "Quizzes":
     course_extra.quiz_page(uid, student, done)
 elif page == "Projects":
     course_extra.project_page(uid, student, done)
 elif page == "Final Exam":
-    exam_page(uid, student, done)
+    exam.page(uid, student, done, DAYS)
+elif page == "Final Project":
+    final_project.page(uid, student)
 elif page == "Certificate":
     certificate_page(uid, student, done)
 elif page == "Profile & ID Card":
@@ -326,4 +302,11 @@ elif page == "Rate & Review":
     extras.review_page(uid, student)
 elif page == "Admin":
     if auth.require_admin(student):  # everybody else sees "Access Denied"
-        extras.admin_page(student, certificate_image, certificate_pdf, LESSONS)
+        extras.admin_page(student, certificate_image, certificate_pdf)
+elif page == "Student Reports":
+    if auth.require_admin(student):  # only admins; everybody else sees "Access Denied"
+        reports.reports_page(student, LESSONS)
+
+if page not in ("Lessons", "Final Exam"):  # Lessons draws its own button; no AI help during the final exam
+    _day = min(len(done) + 1, len(LESSONS))
+    ai_teacher.render(_day, *LESSONS[_day - 1])
